@@ -1,0 +1,54 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GoogleLoginController;
+use App\Http\Controllers\HelpController;
+use App\Http\Controllers\SystemDirectoryController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/dashboard')->name('home');
+
+Route::middleware('guest')->controller(GoogleLoginController::class)->group(function () {
+    Route::get('auth/google/redirect', 'redirect')->name('google.redirect');
+    Route::get('auth/google/callback', 'callback')->name('google.callback');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('systems', [SystemDirectoryController::class, 'index'])->name('systems.index');
+    Route::get('systems/{system}/view', [SystemDirectoryController::class, 'view'])->name('systems.view');
+    Route::get('systems/{system}/launch', [SystemDirectoryController::class, 'launch'])->name('systems.launch');
+    Route::post('systems/{system}/favorite', [SystemDirectoryController::class, 'toggleFavorite'])->name('systems.favorite');
+
+    Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::get('announcements/{announcement}', [AnnouncementController::class, 'show'])->name('announcements.show');
+
+    Route::get('help', HelpController::class)->name('help');
+
+    // Administration: each group is authorized server-side by permission slug.
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware('can:users.manage')->group(function () {
+            Route::post('users/find', [Admin\UserController::class, 'find'])->name('users.find');
+            Route::resource('users', Admin\UserController::class)->only(['index', 'edit', 'update']);
+        });
+
+        Route::middleware('can:systems.manage')->group(function () {
+            Route::resource('systems', Admin\SystemController::class)->except(['show', 'destroy']);
+            Route::post('systems/{system}/access', [Admin\SystemController::class, 'grantAccess'])->name('systems.access.store');
+            Route::delete('systems/{system}/access/{user}', [Admin\SystemController::class, 'revokeAccess'])->name('systems.access.destroy');
+        });
+
+        Route::middleware('can:announcements.manage')->group(function () {
+            Route::resource('announcements', Admin\AnnouncementController::class)->except(['show']);
+        });
+
+        Route::get('audit-logs', [Admin\AuditLogController::class, 'index'])
+            ->middleware('can:audit.view')
+            ->name('audit.index');
+    });
+});
+
+require __DIR__.'/settings.php';

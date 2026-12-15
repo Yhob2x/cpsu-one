@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#24442a" />
+        <title>Offline - CPSU ONE</title>
+        <style>
+            body {
+                margin: 0;
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+                font-family: ui-sans-serif, system-ui, sans-serif;
+                background: #f7f8fa;
+                color: #16233d;
+            }
+            main {
+                max-width: 26rem;
+                padding: 2rem;
+                text-align: center;
+            }
+            img {
+                width: 64px;
+                height: 64px;
+                border-radius: 14px;
+            }
+            h1 {
+                font-size: 1.25rem;
+                margin: 1rem 0 0.5rem;
+            }
+            p {
+                color: #55607a;
+                line-height: 1.5;
+            }
+            button {
+                margin-top: 1rem;
+                padding: 0.6rem 1.2rem;
+                border: 0;
+                border-radius: 0.5rem;
+                background: #24442a;
+                color: #fff;
+                font-size: 0.95rem;
+                cursor: pointer;
+            }
+            button:focus-visible {
+                outline: 3px solid #3b82f6;
+                outline-offset: 2px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <img src="/icons/icon-192.png" alt="" />
+            <h1>You are offline</h1>
+            <p>
+                CPSU ONE needs a connection to show your systems and
+                announcements. For your privacy, employee information is not
+                stored on this device.
+            </p>
+            <button type="button" onclick="location.reload()">Try again</button>
+        </main>
+    </body>
+</html>

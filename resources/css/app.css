@@ -1,0 +1,311 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@import '@fontsource-variable/inter';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Motion: fast start, gentle stop; every plain `transition` gets 200ms ease-out. */
+@theme {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --default-transition-duration: 200ms;
+    --default-transition-timing-function: var(--ease-out);
+}
+
+@theme inline {
+    --font-sans:
+        -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+        /* Apple devices use SF above; Android, Windows and Linux get Inter. */ 'Inter Variable',
+        'Inter Fallback', 'Helvetica Neue', 'Segoe UI', Roboto, ui-sans-serif,
+        system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Smallest role: tab-bar labels, count badges, sidebar subtitle. Body text never goes below text-xs. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-gold: var(--gold);
+    --color-gold-foreground: var(--gold-foreground);
+    --color-gold-strong: var(--gold-strong);
+    --color-brand-soft: var(--brand-soft);
+
+    /* Wayfinding tints: one per system category (lib/categoryTint.ts), never for actions or status. */
+    --color-tint-sky: var(--tint-sky);
+    --color-tint-sky-foreground: var(--tint-sky-foreground);
+    --color-tint-amber: var(--tint-amber);
+    --color-tint-amber-foreground: var(--tint-amber-foreground);
+    --color-tint-rose: var(--tint-rose);
+    --color-tint-rose-foreground: var(--tint-rose-foreground);
+    --color-tint-lilac: var(--tint-lilac);
+    --color-tint-lilac-foreground: var(--tint-lilac-foreground);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    --background: #ffffff;
+    --foreground: #1c2a1e;
+    --card: #ffffff;
+    --card-foreground: #1c2a1e;
+    --popover: #ffffff;
+    --popover-foreground: #1c2a1e;
+    /* CPSU ONE palette: forest green primary, sage sidebar, gold accent (docs/09). */
+    --primary: #24442a;
+    --primary-foreground: #f3f8f0;
+    --secondary: #e3ebdf;
+    --secondary-foreground: #24442a;
+    --muted: #e9efe6;
+    --muted-foreground: #4d5e4f;
+    --accent: #e3ebdf;
+    --accent-foreground: #24442a;
+    --destructive: oklch(0.56 0.19 27);
+    --destructive-foreground: oklch(0.56 0.19 27);
+    --border: #dbe4d6;
+    --input: #839580;
+    --ring: #24442a;
+    --gold: #f5c400;
+    --gold-foreground: #2b2600;
+    /* Gold dark enough for a small icon on light surfaces (3:1 on muted). */
+    --gold-strong: #a07c00;
+    --brand-soft: #e3ebdf;
+    --tint-sky: oklch(0.95 0.03 235);
+    --tint-sky-foreground: oklch(0.42 0.1 245);
+    --tint-amber: oklch(0.95 0.05 85);
+    --tint-amber-foreground: oklch(0.45 0.09 70);
+    --tint-rose: oklch(0.95 0.03 15);
+    --tint-rose-foreground: oklch(0.47 0.13 20);
+    --tint-lilac: oklch(0.95 0.03 300);
+    --tint-lilac-foreground: oklch(0.44 0.11 300);
+    --chart-1: #24442a;
+    --chart-2: #5f8a5a;
+    --chart-3: #a8c3a0;
+    --chart-4: #3d6b45;
+    --chart-5: #d6e6cf;
+    --radius: 0.625rem;
+    --sidebar: #c5d8be;
+    --sidebar-foreground: #1c2a1e;
+    --sidebar-primary: #24442a;
+    --sidebar-primary-foreground: #f3f8f0;
+    --sidebar-accent: #b2c9aa;
+    --sidebar-accent-foreground: #14231a;
+    --sidebar-border: #b0c6a8;
+    --sidebar-ring: #24442a;
+}
+
+.dark {
+    --background: #121c14;
+    --foreground: #e6eee3;
+    --card: #1a271c;
+    --card-foreground: #e6eee3;
+    --popover: #1e2c20;
+    --popover-foreground: #e6eee3;
+    --primary: #a8c3a0;
+    --primary-foreground: #132015;
+    --gold: #f5c400;
+    --gold-foreground: #2b2600;
+    --gold-strong: #f5c400;
+    --brand-soft: #243b28;
+    --tint-sky: oklch(0.34 0.05 235);
+    --tint-sky-foreground: oklch(0.86 0.07 235);
+    --tint-amber: oklch(0.35 0.05 85);
+    --tint-amber-foreground: oklch(0.87 0.09 85);
+    --tint-rose: oklch(0.34 0.05 15);
+    --tint-rose-foreground: oklch(0.86 0.07 15);
+    --tint-lilac: oklch(0.34 0.05 300);
+    --tint-lilac-foreground: oklch(0.86 0.07 300);
+    --secondary: #243527;
+    --secondary-foreground: #e6eee3;
+    --muted: #263829;
+    --muted-foreground: #a2b39f;
+    --accent: #243527;
+    --accent-foreground: #e6eee3;
+    --destructive: oklch(0.396 0.141 25.723);
+    --destructive-foreground: oklch(0.637 0.237 25.331);
+    --border: #314634;
+    --input: #627a65;
+    --ring: #a8c3a0;
+    --chart-1: #a8c3a0;
+    --chart-2: #6f9d68;
+    --chart-3: #d6e6cf;
+    --chart-4: #4f7d55;
+    --chart-5: #c9dcc1;
+    --sidebar: #16231a;
+    --sidebar-foreground: #e6eee3;
+    --sidebar-primary: #a8c3a0;
+    --sidebar-primary-foreground: #132015;
+    --sidebar-accent: #243527;
+    --sidebar-accent-foreground: #e6eee3;
+    --sidebar-border: #243527;
+    --sidebar-ring: #a8c3a0;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        -webkit-tap-highlight-color: transparent;
+        text-rendering: optimizeLegibility;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply tracking-tight text-balance;
+    }
+
+    /* Avoid one-word last lines in running text; ignored where unsupported. */
+    p,
+    li,
+    dd {
+        text-wrap: pretty;
+    }
+
+    /* Overlays (tw-animate) ease out unless a component sets its own ease-* utility. */
+    .animate-in,
+    .animate-out {
+        --tw-ease: var(--ease-out);
+    }
+
+    /* Overlays (tw-animate) ease out unless a component sets its own ease-* utility. */
+    .animate-in,
+    .animate-out {
+        --tw-ease: var(--ease-out);
+    }
+
+    /* Forms with data-mark-required label every field whose control is required. */
+    [data-mark-required]
+        [data-slot='label']:has(~ [required], ~ * [required])::after {
+        content: ' (required)';
+        @apply font-normal text-muted-foreground;
+    }
+}
+
+/*
+ * Arial sized to Inter's metrics, so text does not jump when Inter finishes loading
+ * (Windows; Apple uses SF and Android falls through to Roboto). Values from Inter's em box.
+ */
+@font-face {
+    font-family: 'Inter Fallback';
+    src: local('Arial');
+    size-adjust: 107.12%;
+    ascent-override: 90.44%;
+    descent-override: 22.52%;
+    line-gap-override: 0%;
+}
+
+/* Touch screens: grow the tap area of a small control to at least 48px without changing how it looks. */
+@utility touch-target {
+    @media (pointer: coarse) {
+        position: relative;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: max(100%, 48px);
+            height: max(100%, 48px);
+            translate: -50% -50%;
+        }
+    }
+}
+
+/* List entrance: children rise in one after another (40ms apart, capped at the 8th). */
+@keyframes stagger-in {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+}
+
+.stagger > * {
+    animation: stagger-in 240ms var(--ease-out) backwards;
+}
+
+.stagger > :nth-child(2) {
+    animation-delay: 40ms;
+}
+.stagger > :nth-child(3) {
+    animation-delay: 80ms;
+}
+.stagger > :nth-child(4) {
+    animation-delay: 120ms;
+}
+.stagger > :nth-child(5) {
+    animation-delay: 160ms;
+}
+.stagger > :nth-child(6) {
+    animation-delay: 200ms;
+}
+.stagger > :nth-child(7) {
+    animation-delay: 240ms;
+}
+.stagger > :nth-child(8) {
+    animation-delay: 280ms;
+}
+.stagger > :nth-child(n + 9) {
+    animation-delay: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
