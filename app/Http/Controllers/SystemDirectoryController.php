@@ -57,6 +57,19 @@ class SystemDirectoryController extends Controller
         return Inertia::render('systems/View', ['system' => $system->toCard()]);
     }
 
+    /**
+     * Live thumbnail for the directory card: the system's plain page, never a signed sign-in link, so a
+     * preview cannot use up a one-time link or sign anyone in, and it is not recorded as a launch.
+     * Only "CPSU ONE sign-in" systems, the ones that allow CPSU ONE to frame them.
+     */
+    public function preview(UniversitySystem $system): RedirectResponse
+    {
+        Gate::authorize('launch', $system);
+        abort_if($system->integration_method !== 'cpsu_one', 404);
+
+        return redirect()->away($system->url);
+    }
+
     /** Authorizes, records the visit, then hands off to the system, which performs its own login. */
     public function launch(Request $request, UniversitySystem $system): RedirectResponse
     {
@@ -69,10 +82,26 @@ class SystemDirectoryController extends Controller
         );
 
         $url = $system->launchUrl($request->user());
-        // Record whether the launch was signed, never the token itself.
-        Audit::log('system.launched', $system, ['code' => $system->code, 'signed' => $url !== $system->url]);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+        $link = match (true) {
+            isset($q['cpsu_sig']) => 'public_key',
+            isset($q['sso_token']) => 'shared_secret',
+            default => 'none',
+        };
+        // Never the link or signature: only its sha256, so a system's failure report can be matched to this click.
+        Audit::log('system.launched', $system, array_filter([
+            'code' => $system->code,
+            'signed' => $link !== 'none',
+            'link' => $link,
+            'sig_hash' => is_string($q['cpsu_sig'] ?? null) ? hash('sha256', $q['cpsu_sig']) : null,
+        ], fn ($v) => $v !== null));
 
-        return redirect()->away($url);
+        if ($system->integration_method === 'cpsu_one' && $link === 'none') {
+            Audit::log('system.sign_in_failed', $system, ['code' => $system->code, 'reason' => 'cpsu_one_no_key', 'reported_by' => 'cpsu_one']);
+        }
+
+        // A fresh signed link per click: never let a browser or proxy reuse this redirect.
+        return redirect()->away($url)->header('Cache-Control', 'no-store');
     }
 
     public function toggleFavorite(Request $request, UniversitySystem $system): RedirectResponse

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhWarningCircle as AlertCircle } from '@phosphor-icons/vue';
+import { AlertCircleIcon as AlertCircle } from 'dafyn/vue';
 import { computed } from 'vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 

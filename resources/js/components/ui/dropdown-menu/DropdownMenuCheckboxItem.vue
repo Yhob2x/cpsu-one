@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuCheckboxItemEmits, DropdownMenuCheckboxItemProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import { PhCheck as Check } from "@phosphor-icons/vue";
+import { CheckIcon as Check } from "dafyn/vue";
 import { reactiveOmit } from "@vueuse/core"
 import {
   DropdownMenuCheckboxItem,

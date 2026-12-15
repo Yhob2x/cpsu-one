@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ToasterProps } from "vue-sonner"
-import { PhCheckCircle as CircleCheckIcon, PhInfo as InfoIcon, PhCircleNotch as Loader2Icon, PhXCircle as OctagonXIcon, PhWarning as TriangleAlertIcon, PhX as XIcon } from "@phosphor-icons/vue";
+import { CheckCircleIcon as CircleCheckIcon, InfoIcon as InfoIcon, LoaderIcon as Loader2Icon, CloseCircleIcon as OctagonXIcon, WarningIcon as TriangleAlertIcon, CloseIcon as XIcon } from "dafyn/vue";
 import { Toaster as Sonner } from "vue-sonner"
 import { cn } from "@/lib/utils"
 

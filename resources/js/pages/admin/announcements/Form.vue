@@ -63,7 +63,7 @@ const submit = () => {
 
     <form
         data-mark-required
-        class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6"
+        class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-5 md:px-6"
         @submit.prevent="submit"
     >
         <Heading

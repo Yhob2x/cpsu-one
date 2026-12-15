@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { useClipboard } from '@vueuse/core';
+import { CheckIcon, CopyIcon, KeyIcon } from 'dafyn/vue';
+import { ref } from 'vue';
 import ConfirmAction from '@/components/ConfirmAction.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -28,6 +31,7 @@ const props = defineProps<{
         status: string;
         integration_method: string;
         is_visible: boolean;
+        has_sso_secret: boolean;
     };
     authorizedUsers?: {
         id: number;
@@ -39,6 +43,15 @@ const props = defineProps<{
     accessTypes: Options;
     statuses: Options;
     integrationMethods: Options;
+    ssoPublicKey?: string | null;
+    signInProblems?: {
+        id: number;
+        at: string | null;
+        employee: string | null;
+        reported_by: 'system' | 'cpsu_one' | null;
+        title: string;
+        explanation: string;
+    }[];
 }>();
 
 const form = useForm({
@@ -69,6 +82,31 @@ const grant = () =>
         onSuccess: () => accessForm.reset(),
     });
 
+// The server flashes the new secret once; it is kept only in this page's memory until the admin leaves.
+const newSecret = ref<string | null>(null);
+const { copy, copied } = useClipboard();
+const { copy: copyKey, copied: copiedKey } = useClipboard();
+
+const generateSecret = (done: () => void) =>
+    router.post(
+        `/admin/systems/${props.system!.id}/sso-secret`,
+        {},
+        {
+            preserveScroll: true,
+            onFlash: (flash) => {
+                newSecret.value = (flash.ssoSecret as string) ?? null;
+            },
+            onFinish: done,
+        },
+    );
+
+const removeSecret = (done: () => void) =>
+    router.delete(`/admin/systems/${props.system!.id}/sso-secret`, {
+        preserveScroll: true,
+        onSuccess: () => (newSecret.value = null),
+        onFinish: done,
+    });
+
 const revoke = (userId: number, done: () => void) =>
     router.delete(`/admin/systems/${props.system!.id}/access/${userId}`, {
         preserveScroll: true,
@@ -79,7 +117,9 @@ const revoke = (userId: number, done: () => void) =>
 <template>
     <Head :title="system ? `Manage ${system.name}` : 'Register system'" />
 
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-10 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-5 md:px-6"
+    >
         <form
             data-mark-required
             class="flex flex-col gap-6"
@@ -172,11 +212,12 @@ const revoke = (userId: number, done: () => void) =>
                         </option>
                     </NativeSelect>
                     <p class="text-xs text-muted-foreground">
-                        "Secure link" opens the system's own login. "CPSU ONE
-                        sign-in" signs the employee in directly once the
-                        system's secret is in CPSU_SYSTEM_SSO_SECRETS and the
-                        system has its cpsu-one-sso route (docs/07). The others
-                        only record the agreed method.
+                        "Secure link" opens the system in a new tab. "CPSU ONE
+                        sign-in" opens it inside CPSU ONE's in-app tab once the
+                        system allows CPSU ONE to frame it
+                        (docs/integration-kit, Part A); employees use the
+                        system's own login there, or are signed in with one
+                        click if the system installed Part B.
                     </p>
                 </div>
                 <div class="grid gap-2">
@@ -224,6 +265,194 @@ const revoke = (userId: number, done: () => void) =>
                 >
             </div>
         </form>
+
+        <section v-if="system" class="flex flex-col gap-4">
+            <Heading
+                variant="small"
+                title="One-click sign-in (optional)"
+                description="If the system installed one-click sign-in (Part B), its .env needs only the code below. It fetches CPSU ONE's public key by itself from /sso/public-key.pem; the key can check CPSU ONE's links but cannot make them."
+            />
+
+            <div
+                v-if="ssoPublicKey"
+                class="flex flex-col gap-2 rounded-2xl bg-muted/60 p-4 text-sm"
+            >
+                <p>
+                    <code class="font-mono"
+                        >CPSU_ONE_SYSTEM_CODE={{
+                            system.code.toUpperCase()
+                        }}</code
+                    >
+                </p>
+                <p class="text-xs text-muted-foreground">
+                    Only for local testing, or a server that cannot reach CPSU
+                    ONE:
+                </p>
+                <div class="flex items-center gap-2">
+                    <code
+                        class="max-h-20 min-w-0 flex-1 overflow-y-auto rounded-md bg-background px-3 py-2 font-mono text-xs break-all"
+                        >CPSU_ONE_PUBLIC_KEY={{ ssoPublicKey }}</code
+                    >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        :aria-label="
+                            copiedKey ? 'Copied' : 'Copy public key line'
+                        "
+                        @click="copyKey(`CPSU_ONE_PUBLIC_KEY=${ssoPublicKey}`)"
+                    >
+                        <CheckIcon v-if="copiedKey" class="text-primary" />
+                        <CopyIcon v-else />
+                    </Button>
+                </div>
+            </div>
+            <p v-else class="rounded-2xl bg-muted/60 p-4 text-sm">
+                CPSU ONE has no sign-in key yet. On the CPSU ONE server run
+                <code class="font-mono">php artisan cpsu:sso-keys</code> once;
+                the public key then appears here.
+            </p>
+
+            <p
+                v-if="system.has_sso_secret"
+                role="note"
+                class="rounded-2xl bg-gold/20 p-4 text-sm"
+            >
+                This system has a shared secret, so CPSU ONE sends it the older
+                secret links and the public key above is not used. Its .env then
+                needs
+                <code class="font-mono">CPSU_ONE_SSO_SECRET</code> and the older
+                receiver code. To use the public key instead, click
+                <strong>Remove secret</strong> below.
+            </p>
+            <p v-else class="text-xs text-muted-foreground">
+                Older systems that use a shared secret instead (one per system)
+                can still get one below.
+            </p>
+
+            <div
+                v-if="newSecret"
+                class="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4"
+                role="status"
+            >
+                <p class="text-sm font-medium">
+                    New secret for {{ system.code }}. Copy it now: it will not
+                    be shown again.
+                </p>
+                <div class="flex items-center gap-2">
+                    <code
+                        class="min-w-0 flex-1 rounded-md bg-background px-3 py-2 font-mono text-xs break-all"
+                        >{{ newSecret }}</code
+                    >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        :aria-label="copied ? 'Copied' : 'Copy secret'"
+                        @click="copy(newSecret)"
+                    >
+                        <CheckIcon v-if="copied" class="text-primary" />
+                        <CopyIcon v-else />
+                    </Button>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    On the system's server:
+                    <code class="font-mono">CPSU_ONE_SSO_SECRET=…</code>, then
+                    <code class="font-mono">php artisan config:clear</code>.
+                    Send it privately, never in a group chat.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <ConfirmAction
+                    :title="
+                        system.has_sso_secret
+                            ? 'Replace the SSO secret?'
+                            : 'Generate an SSO secret?'
+                    "
+                    :description="
+                        system.has_sso_secret
+                            ? `The old secret is deleted and stops working at once; only the new one is used. One-click sign-in to ${system.name} fails until its server has the new one.`
+                            : `A new secret for ${system.name} will be shown once for you to copy.`
+                    "
+                    :confirm-label="
+                        system.has_sso_secret ? 'Replace secret' : 'Generate'
+                    "
+                    @confirm="generateSecret"
+                >
+                    <Button type="button" variant="outline">
+                        <KeyIcon />
+                        {{
+                            system.has_sso_secret
+                                ? 'Replace SSO secret'
+                                : 'Generate SSO secret'
+                        }}
+                    </Button>
+                </ConfirmAction>
+                <ConfirmAction
+                    v-if="system.has_sso_secret"
+                    title="Remove the secret?"
+                    :description="`CPSU ONE then signs links to ${system.name} with its public key (aud + cpsu_sig) instead of the secret. Only do this once the system runs the new kit.`"
+                    confirm-label="Remove secret"
+                    @confirm="removeSecret"
+                >
+                    <Button type="button" variant="outline">
+                        Remove secret
+                    </Button>
+                </ConfirmAction>
+                <span class="text-sm text-muted-foreground">
+                    {{
+                        system.has_sso_secret
+                            ? 'A secret is set.'
+                            : "No secret: employees use the system's own login (normal)."
+                    }}
+                </span>
+            </div>
+        </section>
+
+        <section
+            v-if="system && system.integration_method === 'cpsu_one'"
+            class="flex flex-col gap-4"
+        >
+            <Heading
+                variant="small"
+                title="One-click sign-in problems"
+                description="The last 20 times an employee was not signed in automatically, and why. Systems with the integration kit report these; CPSU ONE adds its own."
+            />
+            <ul v-if="signInProblems?.length" class="flex flex-col gap-2">
+                <li
+                    v-for="p in signInProblems"
+                    :key="p.id"
+                    class="flex flex-col gap-1 rounded-2xl bg-muted/60 p-4 text-sm"
+                >
+                    <div
+                        class="flex flex-wrap items-baseline justify-between gap-x-3"
+                    >
+                        <p class="font-medium">{{ p.title }}</p>
+                        <time
+                            v-if="p.at"
+                            :datetime="p.at"
+                            class="text-xs text-muted-foreground"
+                            >{{ new Date(p.at).toLocaleString() }}</time
+                        >
+                    </div>
+                    <p v-if="p.employee" class="text-xs text-muted-foreground">
+                        {{ p.employee }} ·
+                        {{
+                            p.reported_by === 'cpsu_one'
+                                ? 'found by CPSU ONE'
+                                : `reported by ${system.code}`
+                        }}
+                    </p>
+                    <p>{{ p.explanation }}</p>
+                </li>
+            </ul>
+            <p v-else class="rounded-2xl bg-muted/60 p-4 text-sm">
+                No problems recorded. If employees still land on the login page,
+                the system may not have the integration kit's reporting yet, or
+                it cannot reach CPSU ONE to report.
+            </p>
+        </section>
 
         <section v-if="system" class="flex flex-col gap-4">
             <Heading

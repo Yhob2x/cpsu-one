@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import {
+    CloudOffIcon,
+    IdCardIcon,
+    InfoIcon,
+    MailIcon,
+    OfficeIcon,
+    UniversityIcon,
+    UserIcon,
+} from 'dafyn/vue';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
+import { getInitials } from '@/composables/useInitials';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -12,21 +23,18 @@ defineOptions({
 });
 
 const props = defineProps<{
-    employee: {
-        name: string;
-        email: string;
-        employee_number: string | null;
-        category: string | null;
-        employment_status: string | null;
-        position_title: string | null;
+    // Exactly the HRIS employee fields (docs/cpsu-hris-data.md); null when the account is not linked to HRIS.
+    hris: {
+        id: number;
+        fullname: string | null;
         campus: string | null;
         office: string | null;
-        official_phone: string | null;
-        roles: string[];
-        last_login_at: string | null;
-    };
+        account_status: 'Active' | 'Suspended' | null;
+        org_email: string | null;
+        gender: string | null;
+    } | null;
+    source: 'live' | 'saved' | 'unlinked';
     status?: string;
-    supportContact?: string | null;
 }>();
 
 const page = usePage();
@@ -34,24 +42,29 @@ const verified = computed(() =>
     Boolean(page.props.auth.user.email_verified_at),
 );
 
-const rows = computed(() => [
-    ['Full name', props.employee.name],
-    ['Institutional email', props.employee.email],
-    ['Employee number', props.employee.employee_number],
-    ['Employee category', props.employee.category],
-    ['Employment status', props.employee.employment_status],
-    ['Position', props.employee.position_title],
-    ['Campus', props.employee.campus],
-    ['Office', props.employee.office],
-    ['Official contact number', props.employee.official_phone],
-    ['Portal roles', props.employee.roles.join(', ')],
-    [
-        'Last login',
-        props.employee.last_login_at
-            ? new Date(props.employee.last_login_at).toLocaleString()
-            : null,
-    ],
-]);
+const fields = computed(() =>
+    props.hris
+        ? [
+              {
+                  label: 'HRIS employee ID',
+                  value: String(props.hris.id),
+                  icon: IdCardIcon,
+              },
+              {
+                  label: 'Organization email',
+                  value: props.hris.org_email,
+                  icon: MailIcon,
+              },
+              {
+                  label: 'Campus',
+                  value: props.hris.campus,
+                  icon: UniversityIcon,
+              },
+              { label: 'Office', value: props.hris.office, icon: OfficeIcon },
+              { label: 'Gender', value: props.hris.gender, icon: UserIcon },
+          ]
+        : [],
+);
 </script>
 
 <template>
@@ -61,19 +74,87 @@ const rows = computed(() => [
         <Heading
             variant="small"
             title="Employee profile"
-            :description="`Maintained by CPSU ONE administrators. To correct any detail, contact ${supportContact || 'your CPSU ONE administrator'}.`"
+            description="Your record as kept in CPSU HRIS. To correct any detail, contact HR."
         />
 
-        <dl class="divide-y rounded-xl border">
-            <div
-                v-for="[label, value] in rows"
-                :key="label as string"
-                class="grid gap-1 px-4 py-3 sm:grid-cols-3"
+        <div
+            v-if="!hris"
+            class="flex gap-3 rounded-2xl bg-muted/60 p-4 text-sm"
+        >
+            <InfoIcon class="size-5 shrink-0 text-muted-foreground" />
+            <p>
+                This account is not linked to an HRIS employee record, so there
+                is no employee profile to show.
+            </p>
+        </div>
+
+        <template v-else>
+            <section
+                class="flex items-center gap-4 rounded-2xl bg-brand-soft p-4 sm:p-5"
+                aria-label="Employee"
             >
-                <dt class="text-sm text-muted-foreground">{{ label }}</dt>
-                <dd class="text-sm sm:col-span-2">{{ value || '—' }}</dd>
+                <div
+                    class="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground sm:size-16"
+                    aria-hidden="true"
+                >
+                    {{ getInitials(hris.fullname ?? '') }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-base font-semibold break-words sm:text-lg">
+                        {{ hris.fullname || '—' }}
+                    </p>
+                    <p class="truncate text-sm text-muted-foreground">
+                        {{
+                            [hris.office, hris.campus]
+                                .filter(Boolean)
+                                .join(' · ') || '—'
+                        }}
+                    </p>
+                </div>
+                <StatusBadge
+                    v-if="hris.account_status"
+                    class="shrink-0"
+                    :status="
+                        hris.account_status === 'Active' ? 'active' : 'inactive'
+                    "
+                    :label="hris.account_status"
+                />
+            </section>
+
+            <div
+                v-if="source === 'saved'"
+                class="flex gap-3 rounded-2xl bg-muted/60 p-4 text-sm"
+                role="status"
+            >
+                <CloudOffIcon class="size-5 shrink-0 text-muted-foreground" />
+                <p>
+                    HRIS cannot be reached right now, so this is the copy last
+                    received from HRIS. Account status and gender will show once
+                    HRIS is back.
+                </p>
             </div>
-        </dl>
+
+            <dl class="grid gap-3 sm:grid-cols-2">
+                <div
+                    v-for="field in fields"
+                    :key="field.label"
+                    class="flex gap-3 rounded-2xl bg-muted/60 p-4"
+                >
+                    <component
+                        :is="field.icon"
+                        class="mt-0.5 size-5 shrink-0 text-primary"
+                    />
+                    <div class="min-w-0">
+                        <dt class="text-xs text-muted-foreground">
+                            {{ field.label }}
+                        </dt>
+                        <dd class="text-sm font-medium break-words">
+                            {{ field.value || '—' }}
+                        </dd>
+                    </div>
+                </div>
+            </dl>
+        </template>
 
         <div v-if="!verified" class="text-sm text-muted-foreground">
             Your email address is unverified.

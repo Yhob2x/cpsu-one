@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { PhSidebarSimple as PanelLeftClose, PhSidebarSimple as PanelLeftOpen } from "@phosphor-icons/vue";
+import { SidebarIcon as PanelLeftClose, SidebarIcon as PanelLeftOpen } from "dafyn/vue";
 import { cn } from "@/lib/utils"
 import { Button } from '@/components/ui/button'
 import { useSidebar } from "./utils"

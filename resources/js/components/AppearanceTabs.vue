@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
-    PhMonitor as Monitor,
-    PhMoon as Moon,
-    PhSun as Sun,
-} from '@phosphor-icons/vue';
+    MonitorIcon as Monitor,
+    MoonIcon as Moon,
+    SunIcon as Sun,
+} from 'dafyn/vue';
 import { useAppearance } from '@/composables/useAppearance';
 
 const { appearance, updateAppearance } = useAppearance();

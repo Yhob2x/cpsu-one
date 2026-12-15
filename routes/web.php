@@ -5,10 +5,27 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HelpController;
+use App\Http\Controllers\SsoReportController;
 use App\Http\Controllers\SystemDirectoryController;
+use App\Support\SsoSigner;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
+
+// Public by design: systems fetch this to check one-click links. It verifies links, it cannot make them.
+Route::get('sso/public-key.pem', function () {
+    $pem = SsoSigner::publicKeyPem();
+    abort_if($pem === null, 404);
+
+    return response($pem, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'public, max-age=600']);
+})->name('sso.public-key');
+
+// Systems report why they refused a one-click link; only reports matching a link CPSU ONE issued are kept.
+Route::post('sso/report', SsoReportController::class)
+    ->withoutMiddleware([ValidateCsrfToken::class]) // server-to-server, no browser session
+    ->middleware('throttle:60,1')
+    ->name('sso.report');
 
 Route::middleware('guest')->controller(GoogleLoginController::class)->group(function () {
     Route::get('auth/google/redirect', 'redirect')->name('google.redirect');
@@ -21,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('systems', [SystemDirectoryController::class, 'index'])->name('systems.index');
     Route::get('systems/{system}/view', [SystemDirectoryController::class, 'view'])->name('systems.view');
     Route::get('systems/{system}/launch', [SystemDirectoryController::class, 'launch'])->name('systems.launch');
+    Route::get('systems/{system}/preview', [SystemDirectoryController::class, 'preview'])->name('systems.preview');
     Route::post('systems/{system}/favorite', [SystemDirectoryController::class, 'toggleFavorite'])->name('systems.favorite');
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
@@ -38,6 +56,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('can:systems.manage')->group(function () {
             Route::resource('systems', Admin\SystemController::class)->except(['show', 'destroy']);
             Route::post('systems/{system}/access', [Admin\SystemController::class, 'grantAccess'])->name('systems.access.store');
+            Route::post('systems/{system}/sso-secret', [Admin\SystemController::class, 'generateSsoSecret'])->name('systems.sso-secret');
+            Route::delete('systems/{system}/sso-secret', [Admin\SystemController::class, 'removeSsoSecret'])->name('systems.sso-secret.remove');
             Route::delete('systems/{system}/access/{user}', [Admin\SystemController::class, 'revokeAccess'])->name('systems.access.destroy');
         });
 

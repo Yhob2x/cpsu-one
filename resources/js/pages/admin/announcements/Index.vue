@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { PhMegaphone as Megaphone } from '@phosphor-icons/vue';
+import { MegaphoneIcon as Megaphone } from 'dafyn/vue';
 import ConfirmAction from '@/components/ConfirmAction.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
@@ -47,7 +47,9 @@ const destroy = (id: number, done: () => void) =>
 <template>
     <Head title="Manage Announcements" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-6"
+    >
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 title="Announcements"

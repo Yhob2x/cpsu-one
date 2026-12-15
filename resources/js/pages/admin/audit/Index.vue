@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
-import { PhScroll as ScrollText } from '@phosphor-icons/vue';
+import { ScrollIcon as ScrollText } from 'dafyn/vue';
 import { ref, watch } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
@@ -58,7 +58,9 @@ const tabClass = (active: boolean) =>
 <template>
     <Head title="Audit Logs" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-6"
+    >
         <Heading
             title="Audit logs"
             description="Append-only record of administrative actions, system launches and sign-in activity."

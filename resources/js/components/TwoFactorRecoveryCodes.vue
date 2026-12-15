@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
 import {
-    PhEye as Eye,
-    PhEyeSlash as EyeOff,
-    PhLockKey as LockKeyhole,
-    PhArrowsClockwise as RefreshCw,
-} from '@phosphor-icons/vue';
+    EyeIcon as Eye,
+    EyeOffIcon as EyeOff,
+    LockIcon as LockKeyhole,
+    RefreshIcon as RefreshCw,
+} from 'dafyn/vue';
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import AlertError from '@/components/AlertError.vue';
 import { Button } from '@/components/ui/button';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhEye as Eye, PhEyeSlash as EyeOff } from '@phosphor-icons/vue';
+import { EyeIcon as Eye, EyeOffIcon as EyeOff } from 'dafyn/vue';
 import { ref, useTemplateRef } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { Input } from '@/components/ui/input';

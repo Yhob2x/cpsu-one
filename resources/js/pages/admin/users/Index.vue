@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { PhUsers as Users } from '@phosphor-icons/vue';
+import { UsersIcon as Users } from 'dafyn/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -29,7 +29,9 @@ const find = useForm({ email: '' });
 <template>
     <Head title="Roles" />
 
-    <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-5 md:px-6"
+    >
         <Heading
             title="Roles"
             description="Who can manage CPSU ONE. Employee information comes from HRIS; an account exists once the person has signed in with their CPSU Google account."

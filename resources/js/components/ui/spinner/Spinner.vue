@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { PhCircleNotch as Loader2Icon } from "@phosphor-icons/vue";
+import { LoaderIcon as Loader2Icon } from "dafyn/vue";
 import { cn } from "@/lib/utils"
 
 const props = defineProps<{

@@ -29,7 +29,7 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#24442a',
+        color: '#f5c400', // gold: visible on the green top bar
     },
 });
 

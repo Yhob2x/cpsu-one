@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SystemRequest;
+use App\Models\ActivityLog;
 use App\Models\SystemCategory;
 use App\Models\UniversitySystem;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\SsoProblems;
+use App\Support\SsoSigner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -55,7 +58,27 @@ class SystemController extends Controller
     {
         return Inertia::render('admin/systems/Form', [
             ...$this->formOptions(),
-            'system' => [...$system->toArray(), 'category' => $system->category?->name],
+            'system' => [...$system->toArray(), 'category' => $system->category?->name, 'has_sso_secret' => $system->ssoSecret() !== null],
+            // Public, safe to show: systems verify one-click links with it.
+            'ssoPublicKey' => SsoSigner::publicKey(),
+            // Failed one-click sign-ins, reported by the system (kit) or recorded by CPSU ONE, with the reason explained.
+            'signInProblems' => ActivityLog::with('user:id,name,email')
+                ->where('action', 'system.sign_in_failed')
+                ->where('subject_type', 'UniversitySystem')
+                ->where('subject_id', $system->id)
+                ->latest('id')->limit(20)->get()
+                ->map(function (ActivityLog $log) {
+                    /** @var array<string, string> $props */
+                    $props = is_array($log->properties) ? $log->properties : [];
+
+                    return [
+                        'id' => $log->id,
+                        'at' => $log->created_at->toIso8601String(),
+                        'employee' => $log->user ? "{$log->user->name} ({$log->user->email})" : null,
+                        'reported_by' => $props['reported_by'] ?? null,
+                        ...(SsoProblems::REASONS[$props['reason'] ?? ''] ?? ['title' => 'Unknown reason', 'explanation' => '']),
+                    ];
+                }),
             'authorizedUsers' => $system->authorizedUsers()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'granted_at' => $u->pivot->getAttribute('created_at')?->toIso8601String()]),
         ]);
@@ -67,6 +90,32 @@ class SystemController extends Controller
         Audit::log('system.updated', $system, ['changed' => array_keys(Arr::except($system->getChanges(), ['updated_at']))]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'System updated.']);
+
+        return back();
+    }
+
+    /**
+     * New CPSU ONE sign-in secret for this system, replacing any earlier one (the old one stops working at once).
+     * Shown to the admin once, to copy into the system's CPSU_ONE_SSO_SECRET; only the encrypted value is kept.
+     */
+    public function generateSsoSecret(UniversitySystem $system): RedirectResponse
+    {
+        $secret = bin2hex(random_bytes(32));
+        $system->forceFill(['sso_secret' => $secret])->save(); // replaces any earlier secret: only the newest works
+        Audit::log('system.sso_secret_generated', $system, ['code' => $system->code]); // never the secret
+
+        Inertia::flash('ssoSecret', $secret);
+
+        return back();
+    }
+
+    /** Back to the public-key method: CPSU ONE then sends this system aud + cpsu_sig links instead of sso_token. */
+    public function removeSsoSecret(UniversitySystem $system): RedirectResponse
+    {
+        $system->forceFill(['sso_secret' => null])->save();
+        Audit::log('system.sso_secret_removed', $system, ['code' => $system->code]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Shared secret removed.']);
 
         return back();
     }

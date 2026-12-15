@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
-    PhArrowLeft as ArrowLeft,
-    PhArrowSquareOut as ArrowSquareOut,
-    PhX as X,
-} from '@phosphor-icons/vue';
+    ArrowLeftIcon as ArrowLeft,
+    ExternalLinkIcon as ArrowSquareOut,
+    CloseIcon as X,
+} from 'dafyn/vue';
 import { useSessionStorage } from '@vueuse/core';
 import { computed, reactive, ref } from 'vue';
 import { Spinner } from '@/components/ui/spinner';
@@ -121,7 +121,7 @@ const close = (id: number) => {
                         :aria-label="`Close ${t.name}`"
                         @click="close(t.id)"
                     >
-                        <X class="size-3.5" weight="bold" aria-hidden="true" />
+                        <X class="size-3.5" aria-hidden="true" />
                     </button>
                 </div>
             </div>

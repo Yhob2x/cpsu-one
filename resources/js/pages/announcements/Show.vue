@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { PhArrowLeft as ArrowLeft } from '@phosphor-icons/vue';
+import { ArrowLeftIcon as ArrowLeft } from 'dafyn/vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import type { AnnouncementSummary } from '@/types';
 
@@ -30,7 +30,9 @@ const formatDate = (iso: string | null) =>
 <template>
     <Head :title="announcement.title" />
 
-    <article class="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6">
+    <article
+        class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 md:px-6"
+    >
         <Link
             href="/announcements"
             class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

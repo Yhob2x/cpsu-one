@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import {
-    PhLifebuoy as Lifebuoy,
-    PhSignOut as LogOut,
-    PhPaintBrush as PaintBrush,
-    PhShieldCheck as ShieldCheck,
-    PhUser as UserRound,
-} from '@phosphor-icons/vue';
+    LifebuoyIcon as Lifebuoy,
+    LogOutIcon as LogOut,
+    PaintBrushIcon as PaintBrush,
+    ShieldCheckIcon as ShieldCheck,
+    UserIcon as UserRound,
+} from 'dafyn/vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -30,9 +30,9 @@ const adminNavItems = useAdminNav();
 </script>
 
 <template>
-    <div class="px-4 py-6">
+    <div class="mx-auto w-full max-w-7xl px-4 py-5 md:px-6">
         <Heading
-            class="mb-8"
+            class="mb-6"
             title="Settings"
             description="Manage your profile and account settings"
         />

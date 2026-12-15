@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { PhSignOut as LogOut, PhGear as Settings } from '@phosphor-icons/vue';
+import { LogOutIcon as LogOut, GearIcon as Settings } from 'dafyn/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -34,7 +34,7 @@ defineProps<Props>();
         <DropdownMenuItem :as-child="true">
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
                 <Settings class="mr-2 h-4 w-4" />
-                Settings
+                My profile
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>

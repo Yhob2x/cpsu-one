@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
-    PhBell as Bell,
-    PhHouse as House,
-    PhSquaresFour as SquaresFour,
-    PhStar as Star,
-    PhUser as User,
-} from '@phosphor-icons/vue';
+    BellIcon as Bell,
+    HouseIcon as House,
+    LayoutGridIcon as SquaresFour,
+    StarIcon as Star,
+    UserIcon as User,
+} from 'dafyn/vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 
 const page = usePage();
@@ -68,7 +68,7 @@ const isActive = (item: (typeof items)[number]) =>
                         <component
                             :is="item.icon"
                             class="size-7"
-                            weight="fill"
+                            variant="solid"
                             aria-hidden="true"
                         />
                     </span>
@@ -76,7 +76,7 @@ const isActive = (item: (typeof items)[number]) =>
                         :is="item.icon"
                         v-else
                         class="size-6"
-                        :weight="isActive(item) ? 'fill' : 'regular'"
+                        :variant="isActive(item) ? 'solid' : 'line'"
                         aria-hidden="true"
                     />
                     {{ item.title }}

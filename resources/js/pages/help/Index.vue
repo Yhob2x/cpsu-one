@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { PhLifebuoy as Lifebuoy } from '@phosphor-icons/vue';
+import { LifebuoyIcon as Lifebuoy } from 'dafyn/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 
@@ -18,7 +18,9 @@ defineProps<{
 <template>
     <Head title="Help" />
 
-    <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-5 md:px-6"
+    >
         <Heading
             title="Help"
             description="How to use CPSU ONE. The same guide is kept in the project documentation."

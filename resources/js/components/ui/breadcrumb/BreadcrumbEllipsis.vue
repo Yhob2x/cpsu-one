@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { HTMLAttributes } from "vue"
-import { PhDotsThree as MoreHorizontal } from "@phosphor-icons/vue";
+import { MenuDotsIcon as MoreHorizontal } from "dafyn/vue";
 import { cn } from "@/lib/utils"
 
 const props = defineProps<{

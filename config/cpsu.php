@@ -15,13 +15,16 @@ return [
         'local_login_enabled' => (bool) env('CPSU_LOCAL_LOGIN', true),
     ],
 
-    // CPSU ONE sign-in: per-system secrets for signed launches, keyed by system code (docs/07).
-    // CPSU_SYSTEM_SSO_SECRETS="HRIS=<64 hex>,DOCTRACK=<64 hex>". Each system knows only its own.
+    // Legacy: read only once, by the migration that moves these secrets into the database (Admin → System
+    // Directory now manages them). CPSU_SYSTEM_SSO_SECRETS="HRIS=<64 hex>,DOCTRACK=<64 hex>". Delete it after migrating.
     'system_sso_secrets' => collect(explode(',', (string) env('CPSU_SYSTEM_SSO_SECRETS', '')))
         ->map(fn (string $pair) => array_map('trim', explode('=', $pair, 2)))
         ->filter(fn (array $pair) => count($pair) === 2 && $pair[0] !== '' && strlen($pair[1]) >= 32) // shorter secrets are ignored: too easy to guess
         ->mapWithKeys(fn (array $pair) => [strtoupper($pair[0]) => $pair[1]])
         ->all(),
+
+    // One-click sign-in key (php artisan cpsu:sso-keys): systems verify links with its public key, so none holds a secret.
+    'sso_private_key_path' => env('CPSU_SSO_PRIVATE_KEY_PATH', storage_path('app/private/cpsu-one-sso.pem')),
 
     // Developer PC only: send localhost to this HTTPS address (e.g. https://local.cpsu.edu.ph) so
     // in-app systems keep their login (docs/07). Leave empty in production.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
-import { PhShieldCheck as ShieldCheck } from '@phosphor-icons/vue';
+import { ShieldCheckIcon as ShieldCheck } from 'dafyn/vue';
 import { onUnmounted, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';

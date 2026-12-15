@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhNewspaper as Newspaper } from '@phosphor-icons/vue';
+import { NewspaperIcon as Newspaper } from 'dafyn/vue';
 import { ref } from 'vue';
 import type { NewsItem } from '@/types';
 

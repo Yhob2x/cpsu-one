@@ -74,18 +74,15 @@ php artisan migrate --seed     # roles & permissions; plus sample data in local/
 
 **Quick local trial with SQLite:** set `DB_CONNECTION=sqlite`, remove the other `DB_*` lines, then run `php artisan migrate --seed`.
 
-The **sample data** (local and testing only) includes campuses, offices, five placeholder systems at `*.cpsu-one.test` and these accounts, all with the password `password`:
+The **sample data** (local and testing only) includes five placeholder systems at `*.cpsu-one.test` and two sample announcements. It has no accounts: everyone signs in with their CPSU Google account, and HRIS must list them as active. To reseed, run `php artisan migrate:fresh --seed`.
 
-| Email                       | Role                      |
-| --------------------------- | ------------------------- |
-| `superadmin@cpsu-one.test`  | Super Administrator       |
-| `sysadmin@cpsu-one.test`    | System Administrator      |
-| `officeadmin@cpsu-one.test` | Office Administrator      |
-| `gmarpalma@cpsu.edu.ph`     | Faculty                   |
-| `employee@cpsu-one.test`    | Employee (non-teaching)   |
-| `inactive@cpsu-one.test`    | Inactive (cannot sign in) |
+**First administrator:** sign in with Google once (this creates your account with the Employee role), then run:
 
-These are fictional development accounts. Never seed them in production. To reseed, run `php artisan migrate:fresh --seed`.
+```bash
+php artisan cpsu:make-super-admin your.name@cpsu.edu.ph
+```
+
+The login page shows only the Google button. If Google or HRIS is down, administrators who have a CPSU ONE password can use the break-glass form at `/login?password=1`.
 
 ## Development commands
 

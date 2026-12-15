@@ -81,6 +81,10 @@
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
 
+    /* Top navigation bar (layouts/app/AppHeaderLayout.vue). */
+    --color-topbar: var(--topbar);
+    --color-topbar-foreground: var(--topbar-foreground);
+
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -98,25 +102,25 @@
     --card-foreground: #1c2a1e;
     --popover: #ffffff;
     --popover-foreground: #1c2a1e;
-    /* CPSU ONE palette: forest green primary, sage sidebar, gold accent (docs/09). */
+    /* CPSU ONE palette: forest green primary and top bar, neutral surfaces, gold accent (docs/09). */
     --primary: #24442a;
     --primary-foreground: #f3f8f0;
-    --secondary: #e3ebdf;
+    --secondary: #eef0eb;
     --secondary-foreground: #24442a;
-    --muted: #e9efe6;
-    --muted-foreground: #4d5e4f;
-    --accent: #e3ebdf;
+    --muted: #f1f2ee;
+    --muted-foreground: #565e57;
+    --accent: #eef0eb;
     --accent-foreground: #24442a;
     --destructive: oklch(0.56 0.19 27);
     --destructive-foreground: oklch(0.56 0.19 27);
-    --border: #dbe4d6;
-    --input: #839580;
+    --border: #e3e6df;
+    --input: #8a938a;
     --ring: #24442a;
     --gold: #f5c400;
     --gold-foreground: #2b2600;
     /* Gold dark enough for a small icon on light surfaces (3:1 on muted). */
     --gold-strong: #a07c00;
-    --brand-soft: #e3ebdf;
+    --brand-soft: #e5eee1;
     --tint-sky: oklch(0.95 0.03 235);
     --tint-sky-foreground: oklch(0.42 0.1 245);
     --tint-amber: oklch(0.95 0.05 85);
@@ -131,6 +135,8 @@
     --chart-4: #3d6b45;
     --chart-5: #d6e6cf;
     --radius: 0.625rem;
+    --topbar: #183021;
+    --topbar-foreground: #f4f7f2;
     --sidebar: #c5d8be;
     --sidebar-foreground: #1c2a1e;
     --sidebar-primary: #24442a;
@@ -164,8 +170,8 @@
     --tint-lilac-foreground: oklch(0.86 0.07 300);
     --secondary: #243527;
     --secondary-foreground: #e6eee3;
-    --muted: #263829;
-    --muted-foreground: #a2b39f;
+    --muted: #1f2a21;
+    --muted-foreground: #a2ad9f;
     --accent: #243527;
     --accent-foreground: #e6eee3;
     --destructive: oklch(0.396 0.141 25.723);
@@ -178,6 +184,8 @@
     --chart-3: #d6e6cf;
     --chart-4: #4f7d55;
     --chart-5: #c9dcc1;
+    --topbar: #0e1710;
+    --topbar-foreground: #e6eee3;
     --sidebar: #16231a;
     --sidebar-foreground: #e6eee3;
     --sidebar-primary: #a8c3a0;

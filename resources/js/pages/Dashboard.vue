@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { Deferred, Head, Link, router } from '@inertiajs/vue3';
 import {
-    PhAppWindow as AppWindow,
-    PhBell as Bell,
-    PhCalendarBlank as CalendarBlank,
-    PhCaretRight as CaretRight,
-    PhDotsThree as Ellipsis,
-    PhMagnifyingGlass as MagnifyingGlass,
-    PhMegaphone as Megaphone,
-    PhStar as Star,
-} from '@phosphor-icons/vue';
+    AppWindowIcon as AppWindow,
+    BellIcon as Bell,
+    CalendarIcon as CalendarBlank,
+    ChevronRightIcon as CaretRight,
+    MenuDotsIcon as Ellipsis,
+    SearchIcon as MagnifyingGlass,
+    MegaphoneIcon as Megaphone,
+    StarIcon as Star,
+} from 'dafyn/vue';
 import { computed, ref } from 'vue';
 import AnnouncementCard from '@/components/AnnouncementCard.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
@@ -117,9 +117,9 @@ const yourServices = computed(() =>
     <Head title="Dashboard" />
 
     <div
-        class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pt-2 pb-8 md:gap-10 md:p-6"
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 pt-2 pb-8 md:gap-8 md:px-6 md:py-6"
     >
-        <!-- Mobile app header (desktop uses the sidebar) -->
+        <!-- Phone app header (from md up, the top bar takes over) -->
         <header
             class="sticky top-0 z-30 -mx-4 flex items-center justify-between gap-4 bg-background/95 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur md:hidden"
         >
@@ -146,7 +146,7 @@ const yourServices = computed(() =>
                 class="relative flex size-11 items-center justify-center rounded-full text-primary transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-muted"
                 :aria-label="`Updates, ${stats.unread} unread`"
             >
-                <Bell class="size-6" weight="fill" aria-hidden="true" />
+                <Bell class="size-6" variant="solid" aria-hidden="true" />
                 <span
                     v-if="stats.unread"
                     class="absolute top-2 right-2 size-2.5 rounded-full bg-destructive ring-2 ring-background"
@@ -328,7 +328,7 @@ const yourServices = computed(() =>
             >
                 <Megaphone
                     class="size-7 text-primary"
-                    weight="duotone"
+                    variant="duo"
                     aria-hidden="true"
                 />
                 <span>
@@ -352,7 +352,7 @@ const yourServices = computed(() =>
             >
                 <Star
                     class="size-7 text-gold"
-                    weight="fill"
+                    variant="solid"
                     aria-hidden="true"
                 />
                 <span>

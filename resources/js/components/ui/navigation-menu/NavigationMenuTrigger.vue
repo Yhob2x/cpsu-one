@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NavigationMenuTriggerProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import { PhCaretDown as ChevronDown } from "@phosphor-icons/vue";
+import { ChevronDownIcon as ChevronDown } from "dafyn/vue";
 import { reactiveOmit } from "@vueuse/core"
 import {
   NavigationMenuTrigger,

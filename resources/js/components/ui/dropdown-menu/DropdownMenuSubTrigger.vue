@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuSubTriggerProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import { PhCaretRight as ChevronRight } from "@phosphor-icons/vue";
+import { ChevronRightIcon as ChevronRight } from "dafyn/vue";
 import { reactiveOmit } from "@vueuse/core"
 import {
   DropdownMenuSubTrigger,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhKey as KeyRound, PhTrash as Trash2 } from '@phosphor-icons/vue';
+import { KeyIcon as KeyRound, TrashIcon as Trash2 } from 'dafyn/vue';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {

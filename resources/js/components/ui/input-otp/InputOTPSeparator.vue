@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { PhMinus as MinusIcon } from "@phosphor-icons/vue";
+import { MinusIcon } from "dafyn/vue";
 import { useForwardProps } from "reka-ui"
 
 const props = defineProps<{ class?: HTMLAttributes["class"] }>()
@@ -15,7 +15,7 @@ const forwarded = useForwardProps(props)
     v-bind="forwarded"
   >
     <slot>
-      <MinusIcon />
+      <MinusIcon class="size-4" />
     </slot>
   </div>
 </template>

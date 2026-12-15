@@ -2,10 +2,10 @@
 import { Form } from '@inertiajs/vue3';
 import { useClipboard } from '@vueuse/core';
 import {
-    PhCheck as Check,
-    PhCopy as Copy,
-    PhScan as ScanLine,
-} from '@phosphor-icons/vue';
+    CheckIcon as Check,
+    CopyIcon as Copy,
+    QrCodeIcon as ScanLine,
+} from 'dafyn/vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
@@ -230,9 +230,9 @@ watch(
                                     >
                                         <Check
                                             v-if="copied"
-                                            class="w-4 text-primary"
+                                            class="size-4 text-primary"
                                         />
-                                        <Copy v-else class="w-4" />
+                                        <Copy v-else class="size-4" />
                                     </button>
                                 </template>
                             </div>

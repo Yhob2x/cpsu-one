@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { PhAppWindow as AppWindow } from '@phosphor-icons/vue';
+import { AppWindowIcon as AppWindow } from 'dafyn/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -39,7 +39,9 @@ const accessLabel = (s: {
 <template>
     <Head title="System Directory" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-6"
+    >
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 title="System directory"

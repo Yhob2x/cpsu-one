@@ -2,92 +2,70 @@
 
 Copy these files into a system such as HRIS (`https://hris.cpsu.edu.ph`) so employees who open it from CPSU ONE are:
 
-1. **signed in automatically** (no login form), and
-2. **shown inside CPSU ONE's in-app tabs**, logged in, without leaving CPSU ONE's URL (the PWA).
+1. **shown inside CPSU ONE's in-app tabs** (Part A, required, no secret), and
+2. optionally **signed in automatically**, with no login form (Part B, no secret either: CPSU ONE signs each link with its private key and the system checks it with CPSU ONE's public key).
 
-The paths in this folder match the paths in the system. How it works: docs/07, "CPSU ONE sign-in into other systems".
+For an AI agent working in the other system, `../CPSU-ONE-SSO-PREREQUISITE.md` and `../CPSU-ONE-SSO-PROMPTS.md` turn this into prompts to paste. The paths in this folder match the paths in the system.
 
-| File                                            | What it does                                                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `app/Http/Controllers/CpsuOneSsoController.php` | Checks CPSU ONE's signed link (valid 60 s, usable once) and logs the employee in                 |
-| `app/Http/Middleware/ForwardCpsuOneLogin.php`   | Sends any page opened with a sign-in token (e.g. `/login?email=…&sso_token=…`) to the controller |
-| `app/Http/Middleware/AllowCpsuOneFrame.php`     | Lets CPSU ONE, and no other site, show the system in a frame                                     |
-| `routes/cpsu-one.php`                           | The `cpsu-one-sso` route: `GET /sso/cpsu-one`                                                    |
-| `tests/Feature/CpsuOneSsoTest.php`              | Tests: sign-in, replay, wrong secret, expiry, unknown email, forwarding, frame header            |
+| File                                            | Part | What it does                                                                                     |
+| ----------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------ |
+| `app/Http/Middleware/AllowCpsuOneFrame.php`     | A    | Lets CPSU ONE, and no other site, show the system in a frame                                     |
+| `app/Http/Controllers/CpsuOneSsoController.php` | B    | Checks CPSU ONE's signed link (valid 60 s, usable once, for this system only) and logs in        |
+| `app/Http/Middleware/ForwardCpsuOneLogin.php`   | B    | Sends any page opened with a sign-in link (e.g. `/login?email=…&cpsu_sig=…`) to the controller   |
+| `routes/cpsu-one.php`                           | B    | The `cpsu-one-sso` route: `GET /sso/cpsu-one`                                                    |
+| `tests/Feature/CpsuOneSsoTest.php`              | B    | Tests: sign-in, replay, tampering, expiry, other system, unknown email, forwarding, frame header |
 
-## A. New system (no receiver yet), e.g. HRIS
+## Part A: in-app (every system)
 
-**1. Copy the files** above into the system.
+1. Copy `app/Http/Middleware/AllowCpsuOneFrame.php`.
+2. Register it. Laravel 11+ in `bootstrap/app.php`, inside `->withMiddleware(...)`: `$middleware->web(append: [\App\Http\Middleware\AllowCpsuOneFrame::class]);`. Laravel 10 or older: add it at the end of the `'web'` array in `app/Http/Kernel.php`.
+3. In `config/services.php`: `'cpsu_one' => ['frame_ancestors' => env('CPSU_ONE_FRAME_ANCESTORS')],`
+4. In `.env`: `CPSU_ONE_FRAME_ANCESTORS="https://one.cpsu.edu.ph"` (add `https://local.cpsu.edu.ph` for a developer PC). Leave `SESSION_SAME_SITE` at `lax`: CPSU ONE and the systems share `cpsu.edu.ph`, so the login cookie works inside the frame.
+5. `php artisan config:clear`, then in CPSU ONE set the system's **Integration method** to **CPSU ONE sign-in**.
 
-**2. Route.** At the end of `routes/web.php`:
+If the web server (Apache, Nginx) adds its own `X-Frame-Options` header, remove it there; Laravel cannot.
 
-```php
-require __DIR__.'/cpsu-one.php';
-```
+## Part B: one-click sign-in (optional)
 
-**3. Middleware.** Laravel 11+ in `bootstrap/app.php`, inside `->withMiddleware(function (Middleware $middleware) {`:
-
-```php
-$middleware->web(append: [
-    \App\Http\Middleware\ForwardCpsuOneLogin::class,
-    \App\Http\Middleware\AllowCpsuOneFrame::class,
-]);
-```
-
-Laravel 10 or older: add both classes at the end of the `'web'` array in `app/Http/Kernel.php`.
-
-**4. Config.** In `config/services.php`, inside the returned array:
+1. Copy the other four files.
+2. At the end of `routes/web.php`: `require __DIR__.'/cpsu-one.php';`
+3. Register `\App\Http\Middleware\ForwardCpsuOneLogin::class` next to `AllowCpsuOneFrame`.
+4. Extend the config entry:
 
 ```php
 'cpsu_one' => [
-    'secret' => env('CPSU_ONE_SSO_SECRET'),
+    'url' => env('CPSU_ONE_URL', 'https://one.cpsu.edu.ph'),
+    'code' => env('CPSU_ONE_SYSTEM_CODE'),
+    'public_key' => env('CPSU_ONE_PUBLIC_KEY'), // optional override; normally empty
     'frame_ancestors' => env('CPSU_ONE_FRAME_ANCESTORS'),
 ],
 ```
 
-**5. `.env`** of the system:
+5. In the system's `.env`, set only its code (as shown in CPSU ONE, Admin → System Directory):
 
 ```dotenv
-# Same value as this system's entry in CPSU ONE's CPSU_SYSTEM_SSO_SECRETS (e.g. HRIS=...). Make it with: openssl rand -hex 32
-CPSU_ONE_SSO_SECRET=
-# Sites allowed to show this system in a frame (space-separated): CPSU ONE's address, plus a developer PC if needed
-CPSU_ONE_FRAME_ANCESTORS="https://one.cpsu.edu.ph https://local.cpsu.edu.ph http://localhost:8000"
-# Keep the login cookie inside CPSU ONE's frame (requires HTTPS)
-SESSION_SAME_SITE=none
-SESSION_SECURE_COOKIE=true
+CPSU_ONE_SYSTEM_CODE=HRIS
 ```
 
-**6. Apply and test:**
+The public key is fetched from `https://one.cpsu.edu.ph/sso/public-key.pem` and cached; if CPSU ONE is briefly down, the last good key keeps working, and a replaced key reaches the system within 10 minutes. Set `CPSU_ONE_PUBLIC_KEY` (copied from the admin page) only for local testing or a server with no outbound HTTPS. The controller needs `guzzlehttp/guzzle`, which new Laravel apps include.
 
-```bash
-php artisan config:clear
-php artisan test --filter=CpsuOneSsoTest
-```
+6. `php artisan config:clear` and `php artisan test --filter=CpsuOneSsoTest`.
 
-**7. In CPSU ONE:**
+CPSU ONE needs its key once: `php artisan cpsu:sso-keys` on the CPSU ONE server. A system that still has a shared secret in CPSU ONE is sent the older `sso_token` links instead; click **Remove secret** on its page in Admin > System Directory once the system runs this kit.
 
-- Add the same secret to `CPSU_SYSTEM_SSO_SECRETS`, e.g. `HRIS=<secret>,DOCTRACK=<secret>`.
-- In Admin → System Directory, set the system's **Integration method** to **CPSU ONE sign-in**.
+## When one-click fails
 
-## B. DocTrack (already has `/sso/konekta`)
+The controller logs the reason (`cpsu-one-sso.rejected` in `storage/logs/laravel.log`) and reports it to CPSU ONE, which shows it with an explanation and the fix under **One-click sign-in problems** on the system's page in Admin > System Directory. The report holds only the system code, the reason and a hash of the signature. It is sent to `CPSU_ONE_URL`, so failures while testing against a CPSU ONE on a developer PC are logged here only.
 
-DocTrack's sign-in already works with CPSU ONE. It only needs the in-app part (steps A3 to A5, **without** `ForwardCpsuOneLogin`, the controller, the route or `CPSU_ONE_SSO_SECRET`):
+## DocTrack (already has `/sso/konekta`)
 
-1. Copy `app/Http/Middleware/AllowCpsuOneFrame.php`.
-2. Register only `AllowCpsuOneFrame` (step A3).
-3. In `config/services.php`, add `'cpsu_one' => ['frame_ancestors' => env('CPSU_ONE_FRAME_ANCESTORS')],`. If a `cpsu_one` entry is already there, add the key to it.
-4. In `.env`, add `CPSU_ONE_FRAME_ANCESTORS`, `SESSION_SAME_SITE=none` and `SESSION_SECURE_COOKIE=true` (step A5), then run `php artisan config:clear`.
-
-## Why the two cookie lines matter
-
-A system's login cookie defaults to `SameSite=Lax`, which browsers drop inside a frame on another site. With that default, the frame stays on the system's login form, or shows a blank page after the sign-in redirect. `SameSite=None; Secure` keeps the cookie inside CPSU ONE's frame on any address, including a developer's `localhost`.
-
-Safari, and browsers set to block third-party cookies, still drop it when CPSU ONE is not on a `cpsu.edu.ph` address. CPSU ONE's **Open in new tab** button always works.
+DocTrack's sign-in already works with CPSU ONE. It needs Part A only.
 
 ## Security notes
 
-- The secret stays in `.env` only. Give each system its own secret, never another system's.
-- Links expire after 60 seconds and work once. The system's clock must be correct (NTP).
+- The public key is not a secret: it can only check links, not make them. Only CPSU ONE's private key (on the CPSU ONE server, never copied) can sign.
+- Each link names its system (`aud`), so a link for one system cannot be used on another.
+- Links expire after 60 seconds and work once. The system's clock must be correct (NTP), and its cache must be shared if several servers run it.
 - Only existing accounts are signed in; no account is created.
-- `frame_ancestors` limits which sites may frame the system, which blocks clickjacking from other sites. Remove `localhost` and `local.cpsu.edu.ph` in production if no developer needs them.
-- CSRF protection is unchanged: Laravel's CSRF token still guards every form.
+- `frame_ancestors` limits which sites may frame the system, which blocks clickjacking. Remove `local.cpsu.edu.ph` in production if no developer needs it.
+- CSRF protection is unchanged.

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import {
-    PhArrowUpRight as ArrowUpRight,
-    PhStar as Star,
-} from '@phosphor-icons/vue';
-import { ref } from 'vue';
+import { useElementSize } from '@vueuse/core';
+import { ArrowUpRightIcon as ArrowUpRight, StarIcon as Star } from 'dafyn/vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { categoryTint } from '@/lib/categoryTint';
 import { systemIcon } from '@/lib/systemIcons';
@@ -13,6 +11,14 @@ import type { SystemCard } from '@/types';
 
 const props = defineProps<{ system: SystemCard }>();
 const link = systemLink(props.system);
+
+// Live preview only for active "CPSU ONE sign-in" systems: they allow CPSU ONE to frame them.
+const hasPreview = link.inApp && props.system.status === 'active';
+const PAGE_WIDTH = 1280; // the preview renders the page at desktop width, then scales it down
+const frameBox = useTemplateRef<HTMLElement>('frameBox');
+const { width } = useElementSize(frameBox);
+const scale = computed(() => (width.value || PAGE_WIDTH) / PAGE_WIDTH);
+const loaded = ref(false);
 
 // Pending flag: a double tap would otherwise post twice and undo itself.
 const saving = ref(false);
@@ -29,24 +35,104 @@ const toggleFavorite = () =>
 </script>
 
 <template>
+    <!-- The whole card opens the system: the name's link is stretched over it (one link, one name for screen readers). -->
     <article
-        class="flex flex-col gap-4 rounded-2xl bg-muted/60 p-6 text-card-foreground transition-colors hover:bg-muted"
+        class="group relative flex flex-col gap-3 rounded-2xl bg-muted/60 p-2 transition-colors focus-within:ring-2 focus-within:ring-ring"
+        :class="link.href ? 'hover:bg-muted' : 'opacity-80'"
     >
-        <div class="flex items-start justify-between gap-4">
+        <div
+            ref="frameBox"
+            class="relative aspect-[16/10] overflow-hidden rounded-xl ring-1 ring-border/70"
+            :class="
+                hasPreview ? 'bg-background' : categoryTint(system.category)
+            "
+        >
             <div
-                class="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                v-if="!hasPreview || !loaded"
+                class="absolute inset-0 flex items-center justify-center"
+                aria-hidden="true"
+            >
+                <component
+                    :is="systemIcon(system.icon)"
+                    class="size-10 opacity-80"
+                    variant="duo"
+                />
+            </div>
+
+            <!-- Read-only thumbnail of the system's plain page (no sign-in link, not a launch). -->
+            <iframe
+                v-if="hasPreview"
+                :src="`/systems/${system.id}/preview`"
+                :title="`Preview of ${system.name}`"
+                loading="lazy"
+                tabindex="-1"
+                aria-hidden="true"
+                inert
+                sandbox="allow-scripts allow-same-origin"
+                class="pointer-events-none absolute top-0 left-0 origin-top-left border-0 transition-[opacity,scale] duration-300"
+                :class="loaded ? 'opacity-100' : 'opacity-0'"
+                :style="{
+                    width: `${PAGE_WIDTH}px`,
+                    height: `${PAGE_WIDTH / 1.6}px`,
+                    transform: `scale(${scale})`,
+                }"
+                @load="loaded = true"
+            />
+
+            <StatusBadge
+                v-if="system.status !== 'active'"
+                :status="system.status"
+                class="pointer-events-none absolute top-2 left-2"
+            />
+        </div>
+
+        <div class="flex items-center gap-3 px-2 pb-1.5">
+            <div
+                class="flex size-9 shrink-0 items-center justify-center rounded-lg"
                 :class="categoryTint(system.category)"
             >
                 <component
                     :is="systemIcon(system.icon)"
-                    class="size-6"
-                    weight="duotone"
+                    class="size-5"
+                    variant="duo"
                     aria-hidden="true"
                 />
             </div>
+
+            <div class="min-w-0 flex-1">
+                <h3
+                    class="flex items-center gap-1 text-[0.95rem] leading-snug font-semibold"
+                >
+                    <component
+                        :is="link.inApp ? Link : 'a'"
+                        v-if="link.href"
+                        :href="link.href"
+                        :target="link.inApp ? undefined : '_blank'"
+                        :rel="link.inApp ? undefined : 'noopener noreferrer'"
+                        class="truncate after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none"
+                    >
+                        {{ system.name }}
+                        <span v-if="!link.inApp" class="sr-only"
+                            >(opens in a new tab)</span
+                        >
+                    </component>
+                    <span v-else class="truncate">{{ system.name }}</span>
+                    <ArrowUpRight
+                        v-if="link.href"
+                        class="size-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                        aria-hidden="true"
+                    />
+                </h3>
+                <p class="truncate text-xs text-muted-foreground">
+                    {{ system.code }} · {{ system.category ?? 'Uncategorized' }}
+                    <template v-if="!link.href"> · Unavailable</template>
+                </p>
+            </div>
+
+            <!-- Above the stretched link, so it toggles the favorite instead of opening the system. -->
             <button
                 type="button"
-                class="-m-1 flex size-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] disabled:opacity-60 pointer-coarse:size-12"
+                class="relative z-10 -mr-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] disabled:opacity-60 pointer-coarse:size-12"
                 :disabled="saving"
                 :aria-pressed="system.is_favorite"
                 :aria-label="
@@ -58,51 +144,11 @@ const toggleFavorite = () =>
             >
                 <Star
                     class="size-5"
-                    :weight="system.is_favorite ? 'fill' : 'regular'"
+                    :variant="system.is_favorite ? 'solid' : 'line'"
                     :class="{ 'text-gold-strong': system.is_favorite }"
                     aria-hidden="true"
                 />
             </button>
-        </div>
-
-        <div class="min-w-0">
-            <h3 class="truncate font-semibold">{{ system.name }}</h3>
-            <p class="text-xs text-muted-foreground">
-                {{ system.category ?? 'Uncategorized' }} · {{ system.code }}
-            </p>
-            <p
-                v-if="system.description"
-                class="mt-2 line-clamp-2 text-sm text-muted-foreground"
-            >
-                {{ system.description }}
-            </p>
-        </div>
-
-        <div class="mt-auto flex items-center justify-between gap-2">
-            <!-- Active is the normal state; only the exceptions get a badge. -->
-            <StatusBadge
-                v-if="system.status !== 'active'"
-                :status="system.status"
-            />
-            <span v-else />
-            <!-- In-app viewer or a new tab; either way through the audited launch route. -->
-            <component
-                :is="link.inApp ? Link : 'a'"
-                v-if="link.href"
-                :href="link.href"
-                :target="link.inApp ? undefined : '_blank'"
-                :rel="link.inApp ? undefined : 'noopener noreferrer'"
-                class="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
-            >
-                Open
-                <ArrowUpRight class="size-4" weight="bold" aria-hidden="true" />
-                <span v-if="!link.inApp" class="sr-only"
-                    >(opens in a new tab)</span
-                >
-            </component>
-            <span v-else class="text-sm text-muted-foreground">
-                Unavailable
-            </span>
         </div>
     </article>
 </template>

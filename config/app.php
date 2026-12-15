@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Philippine time: date pickers (announcement publish/expire) send local time without an offset.
+    'timezone' => 'Asia/Manila',
 
     /*
     |--------------------------------------------------------------------------

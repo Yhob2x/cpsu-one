@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SsoSigner;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -23,14 +24,27 @@ class UniversitySystem extends Model
 
     public const STATUSES = ['active' => 'Active', 'maintenance' => 'Under maintenance', 'retired' => 'Retired'];
 
-    public const INTEGRATION_METHODS = ['link' => 'Secure link', 'cpsu_one' => 'CPSU ONE sign-in', 'oidc' => 'OpenID Connect', 'saml' => 'SAML 2.0', 'api' => 'REST API'];
+    // Only methods CPSU ONE actually implements; OIDC, SAML and REST API were placeholders that behaved like 'link'.
+    public const INTEGRATION_METHODS = ['link' => 'Secure link', 'cpsu_one' => 'CPSU ONE sign-in'];
 
     protected $table = 'systems';
+
+    /** The sign-in secret never leaves the server in page props or JSON. */
+    protected $hidden = ['sso_secret'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['is_visible' => 'boolean'];
+        return ['is_visible' => 'boolean', 'sso_secret' => 'encrypted'];
+    }
+
+    /**
+     * The system's shared secret (older sso_token method), only from the database: one place, so the last
+     * one generated is always the one used and "Remove" leaves nothing behind. No secret: public-key links.
+     */
+    public function ssoSecret(): ?string
+    {
+        return filled($this->sso_secret) ? $this->sso_secret : null;
     }
 
     /** @return BelongsTo<SystemCategory, $this> */
@@ -67,28 +81,32 @@ class UniversitySystem extends Model
     }
 
     /**
-     * Where the launch redirect sends the user. "CPSU ONE sign-in" systems get a signed, 60-second,
-     * one-time sign-in that their cpsu-one-sso route checks (docs/07):
-     * sso_token = HMAC-SHA256("lowercased email|unix timestamp", that system's own secret).
-     * Without a secret in CPSU_SYSTEM_SSO_SECRETS the plain URL is used and the system shows its own login.
+     * Where the launch redirect sends the user. "CPSU ONE sign-in" systems get a 60-second, one-time sign-in
+     * that their cpsu-one-sso route checks (docs/integration-kit):
+     * - default: cpsu_sig = RSA-SHA256("email|timestamp|CODE") with CPSU ONE's key; systems hold only the public key;
+     * - older systems with a shared secret: sso_token = HMAC-SHA256("email|timestamp", that secret).
+     * With neither, the plain URL is used and the system shows its own login.
      */
     public function launchUrl(User $user): string
     {
-        $secret = config('cpsu.system_sso_secrets')[strtoupper($this->code)] ?? null;
-
-        if ($this->integration_method !== 'cpsu_one' || ! $secret) {
+        if ($this->integration_method !== 'cpsu_one') {
             return $this->url;
         }
 
-        $email = strtolower($user->email);
+        $email = strtolower(trim($user->email));
         $timestamp = now()->timestamp;
-        $query = http_build_query([
-            'email' => $email,
-            'timestamp' => $timestamp,
-            'sso_token' => hash_hmac('sha256', "{$email}|{$timestamp}", $secret),
-        ]);
+        $code = strtoupper($this->code);
 
-        return $this->url.(str_contains($this->url, '?') ? '&' : '?').$query;
+        if ($secret = $this->ssoSecret()) {
+            $params = ['email' => $email, 'timestamp' => $timestamp, 'sso_token' => hash_hmac('sha256', "{$email}|{$timestamp}", $secret)];
+        } elseif (SsoSigner::available()) {
+            // The code (aud) is signed too, so a link made for one system is refused by every other.
+            $params = ['email' => $email, 'timestamp' => $timestamp, 'aud' => $code, 'cpsu_sig' => SsoSigner::sign("{$email}|{$timestamp}|{$code}")];
+        } else {
+            return $this->url;
+        }
+
+        return $this->url.(str_contains($this->url, '?') ? '&' : '?').http_build_query($params);
     }
 
     /**

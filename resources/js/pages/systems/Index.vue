@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import {
-    PhAppWindow as AppWindow,
-    PhMagnifyingGlass as MagnifyingGlass,
-    PhStar as Star,
-} from '@phosphor-icons/vue';
+    AppWindowIcon as AppWindow,
+    SearchIcon as MagnifyingGlass,
+    StarIcon as Star,
+} from 'dafyn/vue';
 import { useDebounceFn } from '@vueuse/core';
 import { ref, watch } from 'vue';
 import ApplicationCard from '@/components/ApplicationCard.vue';
@@ -60,15 +60,20 @@ const chip = (active: boolean) =>
 <template>
     <Head title="Services" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-5 md:px-6"
+    >
         <Heading
             title="Services"
-            description="Systems you are authorized to use. Open one and it signs you in with your CPSU Google account."
+            description="Systems you can open. Click one to go straight in."
         />
 
-        <div class="flex flex-col gap-4" role="search">
+        <div
+            class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+            role="search"
+        >
             <label
-                class="flex h-12 items-center gap-4 rounded-2xl bg-muted/60 px-4 focus-within:ring-2 focus-within:ring-ring"
+                class="flex h-11 items-center gap-3 rounded-xl bg-muted/60 px-3.5 focus-within:ring-2 focus-within:ring-ring lg:order-2 lg:w-80"
             >
                 <MagnifyingGlass
                     class="size-5 shrink-0 text-muted-foreground"
@@ -90,7 +95,7 @@ const chip = (active: boolean) =>
             >
                 <button
                     type="button"
-                    class="h-10 shrink-0 rounded-full px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
+                    class="h-9 shrink-0 rounded-full px-3.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
                     :class="chip(view === '')"
                     :aria-pressed="view === ''"
                     @click="view = ''"
@@ -99,19 +104,19 @@ const chip = (active: boolean) =>
                 </button>
                 <button
                     type="button"
-                    class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
+                    class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
                     :class="chip(view === 'favorites')"
                     :aria-pressed="view === 'favorites'"
                     @click="view = 'favorites'"
                 >
-                    <Star class="size-4" weight="fill" aria-hidden="true" />
+                    <Star class="size-4" variant="solid" aria-hidden="true" />
                     Favorites
                 </button>
                 <button
                     v-for="c in categories"
                     :key="c.id"
                     type="button"
-                    class="h-10 shrink-0 rounded-full px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
+                    class="h-9 shrink-0 rounded-full px-3.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
                     :class="chip(view === String(c.id))"
                     :aria-pressed="view === String(c.id)"
                     @click="view = String(c.id)"
@@ -123,7 +128,7 @@ const chip = (active: boolean) =>
 
         <div
             v-if="systems.length"
-            class="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            class="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
             <ApplicationCard v-for="s in systems" :key="s.id" :system="s" />
         </div>

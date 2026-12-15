@@ -27,6 +27,12 @@ class HrisClient
         return $this->pages('employees/list');
     }
 
+    /** @return array<string, mixed> one employee record (POST /v1/employees/{id}) */
+    public function employee(int $id): array
+    {
+        return (array) ($this->post('employees/'.$id, [])['data'] ?? []);
+    }
+
     /** @return Generator<int, mixed> */
     private function pages(string $path): Generator
     {

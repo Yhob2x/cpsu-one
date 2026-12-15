@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Controllers\GoogleLoginController;
 use App\Models\User;
-use Database\Seeders\DevelopmentSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -67,7 +66,9 @@ class FortifyServiceProvider extends ServiceProvider
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
             'googleLogin' => GoogleLoginController::enabled(),
-            'demoAccounts' => $this->demoAccounts(),
+            // Employees sign in with Google only. The password/passkey form is break-glass for administrators
+            // (/login?password=1, e.g. when Google or HRIS is down), and the only form where Google is not configured.
+            'passwordLogin' => ! GoogleLoginController::enabled() || $request->boolean('password'),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', [
@@ -109,31 +110,5 @@ class FortifyServiceProvider extends ServiceProvider
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
             );
         });
-    }
-
-    /**
-     * One-click sample accounts for the login page, local environment only.
-     * They still go through the normal login (rate limit, active check, audit).
-     *
-     * @return list<array{email: string, name: string, roles: string, active: bool, password: string}>
-     */
-    private function demoAccounts(): array
-    {
-        if (! app()->environment('local')) {
-            return [];
-        }
-
-        return array_values(User::with('roles')
-            ->where('email', 'like', '%@'.DevelopmentSeeder::DEMO_DOMAIN)
-            ->orderBy('id')
-            ->get()
-            ->map(fn (User $u) => [
-                'email' => $u->email,
-                'name' => $u->name,
-                'roles' => $u->roles->pluck('name')->implode(', '),
-                'active' => $u->isActive(),
-                'password' => DevelopmentSeeder::DEMO_PASSWORD,
-            ])
-            ->all());
     }
 }

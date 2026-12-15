@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { HTMLAttributes } from "vue"
-import { PhCaretRight as ChevronRight } from "@phosphor-icons/vue";
+import { ChevronRightIcon as ChevronRight } from "dafyn/vue";
 import { cn } from "@/lib/utils"
 
 const props = defineProps<{

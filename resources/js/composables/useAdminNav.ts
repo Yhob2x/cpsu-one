@@ -1,9 +1,9 @@
 import {
-    PhMegaphone as Megaphone,
-    PhScroll as ScrollText,
-    PhSlidersHorizontal as Settings2,
-    PhUsers as Users,
-} from '@phosphor-icons/vue';
+    MegaphoneIcon as Megaphone,
+    ScrollIcon as ScrollText,
+    SlidersIcon as Settings2,
+    UsersIcon as Users,
+} from 'dafyn/vue';
 import { computed } from 'vue';
 import { usePermissions } from '@/composables/usePermissions';
 import type { NavItem } from '@/types';

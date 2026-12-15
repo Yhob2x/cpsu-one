@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { PhKey as KeyRound } from '@phosphor-icons/vue';
+import { KeyIcon as KeyRound } from 'dafyn/vue';
 import type { Passkey } from '@/types/auth';
 import Heading from '@/components/Heading.vue';
 import PasskeyItem from '@/components/PasskeyItem.vue';

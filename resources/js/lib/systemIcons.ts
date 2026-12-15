@@ -1,12 +1,12 @@
 import {
-    PhAppWindow as AppWindow,
-    PhFileMagnifyingGlass as FileSearch,
-    PhGraduationCap as GraduationCap,
-    PhPackage as Package,
-    PhShoppingCart as ShoppingCart,
-    PhTicket as Ticket,
-    PhUsers as Users,
-} from '@phosphor-icons/vue';
+    AppWindowIcon as AppWindow,
+    FileSearchIcon as FileSearch,
+    GraduationCapIcon as GraduationCap,
+    PackageIcon as Package,
+    CartIcon as ShoppingCart,
+    TicketIcon as Ticket,
+    UsersIcon as Users,
+} from 'dafyn/vue';
 import type { Component as IconComponent } from 'vue';
 
 // Admins pick an icon name; unknown names fall back to a generic window icon.

@@ -26,7 +26,7 @@ return new class extends Migration
             $table->string('icon', 50)->nullable();
             $table->string('access_type', 20)->default('assigned'); // all_employees | assigned
             $table->string('status', 20)->default('active')->index(); // active | maintenance | retired
-            $table->string('integration_method', 20)->default('link'); // link | oidc | saml | api
+            $table->string('integration_method', 20)->default('link'); // link | cpsu_one
             $table->boolean('is_visible')->default(true);
             $table->timestamps();
         });
