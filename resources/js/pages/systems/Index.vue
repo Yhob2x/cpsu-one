@@ -61,7 +61,7 @@ const chip = (active: boolean) =>
     <Head title="Services" />
 
     <div
-        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-5 md:px-6"
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6"
     >
         <Heading
             title="Services"
@@ -69,11 +69,11 @@ const chip = (active: boolean) =>
         />
 
         <div
-            class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+            class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
             role="search"
         >
             <label
-                class="flex h-11 items-center gap-3 rounded-xl bg-muted/60 px-3.5 focus-within:ring-2 focus-within:ring-ring lg:order-2 lg:w-80"
+                class="flex h-12 items-center gap-3 rounded-2xl bg-muted/60 px-4 focus-within:ring-2 focus-within:ring-ring lg:order-2 lg:w-80"
             >
                 <MagnifyingGlass
                     class="size-5 shrink-0 text-muted-foreground"
@@ -95,7 +95,7 @@ const chip = (active: boolean) =>
             >
                 <button
                     type="button"
-                    class="h-9 shrink-0 rounded-full px-3.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
+                    class="h-10 shrink-0 rounded-full px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
                     :class="chip(view === '')"
                     :aria-pressed="view === ''"
                     @click="view = ''"
@@ -104,7 +104,7 @@ const chip = (active: boolean) =>
                 </button>
                 <button
                     type="button"
-                    class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
+                    class="inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
                     :class="chip(view === 'favorites')"
                     :aria-pressed="view === 'favorites'"
                     @click="view = 'favorites'"
@@ -116,7 +116,7 @@ const chip = (active: boolean) =>
                     v-for="c in categories"
                     :key="c.id"
                     type="button"
-                    class="h-9 shrink-0 rounded-full px-3.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
+                    class="h-10 shrink-0 rounded-full px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:h-12"
                     :class="chip(view === String(c.id))"
                     :aria-pressed="view === String(c.id)"
                     @click="view = String(c.id)"
@@ -128,7 +128,7 @@ const chip = (active: boolean) =>
 
         <div
             v-if="systems.length"
-            class="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
             <ApplicationCard v-for="s in systems" :key="s.id" :system="s" />
         </div>

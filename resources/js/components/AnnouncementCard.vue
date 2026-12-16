@@ -18,7 +18,7 @@ const formatDate = (iso: string | null) =>
 <template>
     <Link
         :href="`/announcements/${announcement.id}`"
-        class="block min-w-0 rounded-2xl bg-muted/60 p-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        class="block min-w-0 rounded-2xl bg-muted/60 p-4 transition-[background-color,scale] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98]"
     >
         <div class="flex items-center gap-2">
             <span

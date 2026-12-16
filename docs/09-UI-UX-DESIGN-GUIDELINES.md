@@ -1,5 +1,7 @@
 # 09 – UI/UX Design Guidelines
 
+> **Superseded by [`design.md`](../design.md)** (16 December 2026). Parts of this file are out of date (icons, sidebar, colours). Where they disagree, `design.md` wins.
+
 ## Purpose
 
 Sets the visual and interaction rules for CPSU ONE, so that new screens look and behave like the existing ones and stay usable on phones and accessible.

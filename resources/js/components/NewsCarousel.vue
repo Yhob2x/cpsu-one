@@ -88,7 +88,7 @@ function goTo(i: number) {
             >
                 <!-- 8px dot inside a 24px hit area (WCAG 2.5.8); inactive dots use the 3:1 input-border token (WCAG 1.4.11) -->
                 <span
-                    class="h-2 rounded-full transition-all"
+                    class="h-2 rounded-full transition-[width,background-color]"
                     :class="i === active ? 'w-5 bg-primary' : 'w-2 bg-input'"
                 />
             </button>

@@ -34,14 +34,15 @@ The page is `resources/js/pages/Dashboard.vue`. Its data comes from `DashboardCo
     - The seal and wordmark link to Home.
     - The menu button opens the sidebar, for the admin pages.
     - The layout's default bar is hidden on this page through `hideMobileHeader`.
-2. **Welcome + hero** (desktop only): greeting and links to My Profile.
-3. **Context strip and search:** office · campus and the date, then a services search box that opens `/systems?search=`.
-4. **Quick access:** one row of four: three authorized systems (favorites first) and **More**, which opens Services.
+2. **Welcome banner** (from `md`): avatar (same initials as the top bar), the full date, "Good afternoon, <first name>", then the full name with a "Verified in HRIS" mark for accounts linked to HRIS. Below a divider, a labelled grid (2 columns on tablets, 4 on desktops) shows Office, Campus, Employee ID and CPSU email, each only when HRIS has it. The name is not repeated in the grid. Names, offices and campuses are shown in normal case through `humanize()` (`lib/humanize.ts`); stored values keep HRIS's capitals. All values are what CPSU ONE stored at sign-in and in the hourly sync: the dashboard makes no live HRIS request (Settings → Profile shows the live record). When HRIS has no office or campus, the banner says so and names the administrator as the contact. The greeting links to My Profile.
+3. **Context strip and search:** office · campus and the date (phones only; desktop shows them in the welcome band), then a services search box that opens `/systems?search=`.
+4. **Favorites:** a labelled row of four: up to three starred systems and **More**, which opens Services. With no favorites, a line says "Tap the star on a service to pin it here." "View all" opens Services filtered to favorites.
     - "New" means the system was created in the last 14 days (`is_new` in `UniversitySystem::toCard`).
-5. **Featured CPSU News:** the news banner from cpsu.edu.ph, loaded deferred so it never blocks the page. It is 16:9 on phones, 21:9 from `md` and 4:1 from `lg`, so "Your services" stays near the top on laptops.
-6. **Two tiles:** unread **Updates** (count) beside **Favorites**. There is no "All services" tile: Quick access → More and the Services nav item already go there.
-7. **Your services:** every authorized system, filtered by category buttons.
-8. **Updates:** the latest announcements, with "View all".
+5. **Your services:** every authorized system, filtered by category buttons.
+6. **Updates:** the latest announcements, with "View all".
+7. **Featured CPSU News:** the news banner from cpsu.edu.ph, loaded deferred so it never blocks the page. It is 16:9 on phones, 21:9 from `md` and 4:1 from `lg`.
+
+The employee's own work (services, then updates) comes before university news. The unread-count and favorites-count tiles were removed: the unread count is on the phone bell and in Updates ([design.md](../design.md), appendix finding 1).
 
 The phone header follows the eGovPH layout: seal and wordmark on the left, an Updates bell (red dot when there are unread updates) on the right. Below it, the avatar with "Mabuhay, <first name>" and the position title links to the profile. Then come an office · campus and date strip and a services search box that opens `/systems?search=`. Featured services are a 2-column tile grid on phones.
 
@@ -72,12 +73,12 @@ The existing manifest, icons and `public/sw.js` are unchanged. The dashboard is 
 
 Use the shared spacing tokens defined in `resources/css/app.css` for new and revised screens. The scale is intentionally limited to 8px increments:
 
-| Token | Value | Intended use |
-| --- | ---: | --- |
-| `--space-1` | 8px | Gap between related items, icon and label, adjacent controls |
-| `--space-2` | 16px | Component padding and compact field/group spacing |
-| `--space-3` | 24px | Separation between distinct content groups |
-| `--space-4` | 32px | Separation between major page sections |
+| Token       | Value | Intended use                                                 |
+| ----------- | ----: | ------------------------------------------------------------ |
+| `--space-1` |   8px | Gap between related items, icon and label, adjacent controls |
+| `--space-2` |  16px | Component padding and compact field/group spacing            |
+| `--space-3` |  24px | Separation between distinct content groups                   |
+| `--space-4` |  32px | Separation between major page sections                       |
 
 Implementation rules:
 

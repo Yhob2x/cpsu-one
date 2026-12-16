@@ -97,10 +97,10 @@
 
 :root {
     /* CPSU ONE spacing system: use 8px increments for layout and component rhythm. */
-    --space-1: 0.5rem;  /* 8px: within a related group */
-    --space-2: 1rem;    /* 16px: compact component spacing */
-    --space-3: 1.5rem;  /* 24px: between content groups */
-    --space-4: 2rem;    /* 32px: between major sections */
+    --space-1: 0.5rem; /* 8px: within a related group */
+    --space-2: 1rem; /* 16px: compact component spacing */
+    --space-3: 1.5rem; /* 24px: between content groups */
+    --space-4: 2rem; /* 32px: between major sections */
     --control-min-height: 3rem; /* 48px: minimum interactive control height */
     --control-gap: var(--space-1);
 
@@ -128,6 +128,8 @@
     --gold-foreground: #2b2600;
     /* Gold dark enough for a small icon on light surfaces (3:1 on muted). */
     --gold-strong: #a07c00;
+    /* Moving highlight on loading skeletons (`shimmer` utility). */
+    --shimmer: rgb(255 255 255 / 0.7);
     --brand-soft: #e5eee1;
     --tint-sky: oklch(0.95 0.03 235);
     --tint-sky-foreground: oklch(0.42 0.1 245);
@@ -167,6 +169,7 @@
     --gold: #f5c400;
     --gold-foreground: #2b2600;
     --gold-strong: #f5c400;
+    --shimmer: rgb(255 255 255 / 0.07);
     --brand-soft: #243b28;
     --tint-sky: oklch(0.34 0.05 235);
     --tint-sky-foreground: oklch(0.86 0.07 235);
@@ -261,6 +264,27 @@
     line-gap-override: 0%;
 }
 
+/* Loading skeletons: a soft highlight sweeps left to right over the placeholder's own colour. Static under reduced motion. */
+@keyframes shimmer {
+    from {
+        background-position: 150% 0;
+    }
+    to {
+        background-position: -50% 0;
+    }
+}
+
+@utility shimmer {
+    background-image: linear-gradient(
+        90deg,
+        transparent 30%,
+        var(--shimmer) 50%,
+        transparent 70%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.2s linear infinite;
+}
 /* Touch screens: grow the tap area of a small control to at least 48px without changing how it looks. */
 @utility touch-target {
     @media (pointer: coarse) {
@@ -278,41 +302,36 @@
     }
 }
 
-/* List entrance: children rise in one after another (40ms apart, capped at the 8th). */
+/*
+ * List entrance for lists that mount once (dashboard shortcuts, updates). Never on lists that
+ * re-render from typing or filtering. Short and front-loaded: the 6th item and later start
+ * together, so the last one settles by ~290ms (home is opened many times a day).
+ */
 @keyframes stagger-in {
     from {
         opacity: 0;
-        translate: 0 8px;
+        translate: 0 6px;
     }
 }
 
 .stagger > * {
-    animation: stagger-in 240ms var(--ease-out) backwards;
+    animation: stagger-in 200ms var(--ease-out) backwards;
 }
 
 .stagger > :nth-child(2) {
-    animation-delay: 40ms;
+    animation-delay: 30ms;
 }
 .stagger > :nth-child(3) {
-    animation-delay: 80ms;
+    animation-delay: 50ms;
 }
 .stagger > :nth-child(4) {
-    animation-delay: 120ms;
+    animation-delay: 65ms;
 }
 .stagger > :nth-child(5) {
-    animation-delay: 160ms;
+    animation-delay: 80ms;
 }
-.stagger > :nth-child(6) {
-    animation-delay: 200ms;
-}
-.stagger > :nth-child(7) {
-    animation-delay: 240ms;
-}
-.stagger > :nth-child(8) {
-    animation-delay: 280ms;
-}
-.stagger > :nth-child(n + 9) {
-    animation-delay: 320ms;
+.stagger > :nth-child(n + 6) {
+    animation-delay: 90ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

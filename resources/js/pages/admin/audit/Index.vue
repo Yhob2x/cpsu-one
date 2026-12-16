@@ -59,7 +59,7 @@ const tabClass = (active: boolean) =>
     <Head title="Audit Logs" />
 
     <div
-        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-6"
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6"
     >
         <Heading
             title="Audit logs"

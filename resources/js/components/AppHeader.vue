@@ -14,6 +14,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useAdminNav } from '@/composables/useAdminNav';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useInitials } from '@/composables/useInitials';
+import { humanize } from '@/lib/humanize';
 import { dashboard } from '@/routes';
 
 const page = usePage();
@@ -50,7 +51,7 @@ const link =
                 aria-label="CPSU ONE home"
             >
                 <AppLogoIcon class="size-8" alt="" />
-                <span class="text-[0.95rem] font-semibold tracking-tight"
+                <span class="text-base font-semibold tracking-tight"
                     >CPSU ONE</span
                 >
             </Link>
@@ -126,8 +127,8 @@ const link =
 
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    class="ml-auto flex items-center gap-2 rounded-full p-1 pr-2 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none data-[state=open]:bg-white/10"
-                    :aria-label="`Account menu for ${user.name}`"
+                    class="ml-auto flex items-center gap-2 rounded-full p-1 pr-2 transition-[background-color,scale] duration-150 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none active:scale-[0.96] data-[state=open]:bg-white/10"
+                    :aria-label="`Account menu for ${humanize(user.name)}`"
                     data-test="account-menu-button"
                 >
                     <Avatar class="size-8">
@@ -144,7 +145,7 @@ const link =
                     </Avatar>
                     <span
                         class="max-w-40 truncate text-sm font-medium max-lg:hidden"
-                        >{{ user.name }}</span
+                        >{{ humanize(user.name) }}</span
                     >
                     <ChevronDown
                         class="size-3.5 opacity-70 max-lg:hidden"

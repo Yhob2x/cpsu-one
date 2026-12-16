@@ -30,7 +30,7 @@ const find = useForm({ email: '' });
     <Head title="Roles" />
 
     <div
-        class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-5 md:px-6"
+        class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-6 md:px-6"
     >
         <Heading
             title="Roles"

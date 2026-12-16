@@ -37,8 +37,12 @@ const toggleFavorite = () =>
 <template>
     <!-- The whole card opens the system: the name's link is stretched over it (one link, one name for screen readers). -->
     <article
-        class="group relative flex flex-col gap-3 rounded-2xl bg-muted/60 p-2 transition-colors focus-within:ring-2 focus-within:ring-ring"
-        :class="link.href ? 'hover:bg-muted' : 'opacity-80'"
+        class="group relative flex flex-col gap-3 rounded-2xl bg-muted/60 p-2 transition-[background-color,scale] duration-150 focus-within:ring-2 focus-within:ring-ring"
+        :class="
+            link.href
+                ? 'hover:bg-muted has-[a:active]:scale-[0.98]'
+                : 'opacity-80'
+        "
     >
         <div
             ref="frameBox"
@@ -69,7 +73,7 @@ const toggleFavorite = () =>
                 aria-hidden="true"
                 inert
                 sandbox="allow-scripts allow-same-origin"
-                class="pointer-events-none absolute top-0 left-0 origin-top-left border-0 transition-[opacity,scale] duration-300"
+                class="pointer-events-none absolute top-0 left-0 origin-top-left border-0 transition-[opacity,scale] duration-200"
                 :class="loaded ? 'opacity-100' : 'opacity-0'"
                 :style="{
                     width: `${PAGE_WIDTH}px`,
@@ -101,7 +105,7 @@ const toggleFavorite = () =>
 
             <div class="min-w-0 flex-1">
                 <h3
-                    class="flex items-center gap-1 text-[0.95rem] leading-snug font-semibold"
+                    class="flex items-center gap-1 text-base leading-snug font-semibold"
                 >
                     <component
                         :is="link.inApp ? Link : 'a'"

@@ -53,7 +53,7 @@ const isActive = (item: (typeof items)[number]) =>
             <li v-for="(item, i) in items" :key="item.href">
                 <Link
                     :href="item.href"
-                    class="flex min-h-16 flex-col items-center justify-end gap-1 pb-2.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                    class="group flex min-h-16 flex-col items-center justify-end gap-1 pb-2.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                     :class="
                         isActive(item)
                             ? 'font-semibold text-primary'
@@ -75,7 +75,7 @@ const isActive = (item: (typeof items)[number]) =>
                     <component
                         :is="item.icon"
                         v-else
-                        class="size-6"
+                        class="size-6 transition-[scale] duration-150 group-active:scale-90"
                         :variant="isActive(item) ? 'solid' : 'line'"
                         aria-hidden="true"
                     />

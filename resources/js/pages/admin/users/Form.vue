@@ -48,7 +48,7 @@ const details: [string, string | null][] = [
     <Head :title="`Edit ${user.name}`" />
 
     <form
-        class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-5 md:px-6"
+        class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 md:px-6"
         @submit.prevent="form.put(`/admin/users/${user.id}`)"
     >
         <Heading

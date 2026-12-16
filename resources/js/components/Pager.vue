@@ -20,7 +20,7 @@ const label = (raw: string) =>
                 v-if="link.url"
                 :href="link.url"
                 preserve-scroll
-                class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-12 pointer-coarse:min-w-12"
+                class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm transition-[background-color,scale] duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:min-h-12 pointer-coarse:min-w-12"
                 :class="{
                     'bg-primary text-primary-foreground hover:bg-primary':
                         link.active,

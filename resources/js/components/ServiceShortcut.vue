@@ -28,12 +28,16 @@ defineProps<{
         :aria-disabled="href ? undefined : 'true'"
         :title="title ?? label"
         class="group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-1 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        :class="href ? 'active:scale-[0.96]' : 'opacity-50'"
+        :class="
+            href
+                ? 'transition-[scale] duration-150 active:scale-[0.96]'
+                : 'opacity-50'
+        "
     >
         <!-- Circle fills its grid column up to 64/72px, so a row of four fits on a 320px phone. -->
         <span class="relative w-full max-w-16 sm:max-w-[4.5rem]">
             <span
-                class="flex aspect-square w-full items-center justify-center rounded-full transition group-hover:bg-primary group-hover:text-primary-foreground"
+                class="flex aspect-square w-full items-center justify-center rounded-full ring-primary/30 transition group-hover:ring-2"
                 :class="tint ?? 'bg-brand-soft text-primary'"
             >
                 <component :is="icon" class="size-7" aria-hidden="true" />

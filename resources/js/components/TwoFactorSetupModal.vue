@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
 import { useClipboard } from '@vueuse/core';
-import {
-    CheckIcon as Check,
-    CopyIcon as Copy,
-    QrCodeIcon as ScanLine,
-} from 'dafyn/vue';
+import { QrCodeIcon as ScanLine } from 'dafyn/vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import AlertError from '@/components/AlertError.vue';
+import CopyStateIcon from '@/components/CopyStateIcon.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -226,13 +223,12 @@ watch(
                                     />
                                     <button
                                         @click="copy(manualSetupKey || '')"
-                                        class="relative block h-auto border-l border-border px-3 hover:bg-muted"
+                                        class="relative block h-auto border-l border-border px-3 transition-colors hover:bg-muted"
                                     >
-                                        <Check
-                                            v-if="copied"
-                                            class="size-4 text-primary"
+                                        <CopyStateIcon
+                                            :copied="!!copied"
+                                            class="*:size-4"
                                         />
-                                        <Copy v-else class="size-4" />
                                     </button>
                                 </template>
                             </div>

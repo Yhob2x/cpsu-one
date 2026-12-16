@@ -65,4 +65,16 @@ class EmployeeHomeTest extends TestCase
                 ->where('newsArchive', CpsuNews::ARCHIVE)
                 ->loadDeferredProps(fn (Assert $reload) => $reload->has('news', 2)));
     }
+
+    public function test_dashboard_shows_the_stored_hris_id_and_email(): void
+    {
+        Http::fake(['cpsu.edu.ph/*' => Http::response(self::NEWS_HTML)]);
+        $user = User::factory()->create(['hris_employee_id' => 123, 'email' => 'juan@cpsu.edu.ph']);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('profile.hris_id', 123)
+                ->where('profile.email', 'juan@cpsu.edu.ph'));
+    }
 }

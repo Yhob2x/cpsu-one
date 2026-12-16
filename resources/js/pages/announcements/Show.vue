@@ -31,7 +31,7 @@ const formatDate = (iso: string | null) =>
     <Head :title="announcement.title" />
 
     <article
-        class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 md:px-6"
+        class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 md:px-6"
     >
         <Link
             href="/announcements"

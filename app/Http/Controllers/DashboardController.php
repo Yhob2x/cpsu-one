@@ -24,6 +24,9 @@ class DashboardController extends Controller
                 'position_title' => $profile?->position_title,
                 'campus' => $profile?->campus,
                 'office' => $profile?->office,
+                // Stored copies of HRIS fields (sign-in and hourly sync); no live HRIS call on the dashboard.
+                'hris_id' => $user->hris_employee_id,
+                'email' => $user->email,
             ],
             // Every system the employee may open, favorites first. The page uses the first five as
             // shortcuts and all of them as featured cards, so both follow the admin directory.

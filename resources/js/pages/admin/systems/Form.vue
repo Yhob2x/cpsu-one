@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useClipboard } from '@vueuse/core';
-import { CheckIcon, CopyIcon, KeyIcon } from 'dafyn/vue';
+import { KeyIcon } from 'dafyn/vue';
 import { ref } from 'vue';
+import CopyStateIcon from '@/components/CopyStateIcon.vue';
 import ConfirmAction from '@/components/ConfirmAction.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -117,9 +118,7 @@ const revoke = (userId: number, done: () => void) =>
 <template>
     <Head :title="system ? `Manage ${system.name}` : 'Register system'" />
 
-    <div
-        class="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-5 md:px-6"
-    >
+    <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 md:px-6">
         <form
             data-mark-required
             class="flex flex-col gap-6"
@@ -302,8 +301,7 @@ const revoke = (userId: number, done: () => void) =>
                         "
                         @click="copyKey(`CPSU_ONE_PUBLIC_KEY=${ssoPublicKey}`)"
                     >
-                        <CheckIcon v-if="copiedKey" class="text-primary" />
-                        <CopyIcon v-else />
+                        <CopyStateIcon :copied="!!copiedKey" />
                     </Button>
                 </div>
             </div>
@@ -351,8 +349,7 @@ const revoke = (userId: number, done: () => void) =>
                         :aria-label="copied ? 'Copied' : 'Copy secret'"
                         @click="copy(newSecret)"
                     >
-                        <CheckIcon v-if="copied" class="text-primary" />
-                        <CopyIcon v-else />
+                        <CopyStateIcon :copied="!!copied" />
                     </Button>
                 </div>
                 <p class="text-xs text-muted-foreground">

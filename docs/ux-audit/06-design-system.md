@@ -1,5 +1,7 @@
 # 06 – CPSU ONE Design System
 
+> **Superseded by [`design.md`](../../design.md)** (16 December 2026). Parts of this file are out of date (icons, sidebar, colours). Where they disagree, `design.md` wins.
+
 The reference for anyone building a CPSU ONE screen, or a university system that should look like part of CPSU ONE. It records what is **in the code today** (`resources/css/app.css`, `resources/js/components`); [docs/09](../09-UI-UX-DESIGN-GUIDELINES.md) holds the rules and their reasons. When this file and the code disagree, the code wins and this file should be corrected.
 
 Stack: Tailwind CSS 4 (tokens in `@theme inline`), reka-ui primitives in shadcn-vue form (`components/ui/*`), Phosphor icons, vue-sonner toasts.

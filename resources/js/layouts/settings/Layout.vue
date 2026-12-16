@@ -30,7 +30,7 @@ const adminNavItems = useAdminNav();
 </script>
 
 <template>
-    <div class="mx-auto w-full max-w-7xl px-4 py-5 md:px-6">
+    <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6">
         <Heading
             class="mb-6"
             title="Settings"
