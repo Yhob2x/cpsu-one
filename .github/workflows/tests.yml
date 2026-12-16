@@ -33,6 +33,10 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+        env:
+          # The runner has no MySQL; real env vars override .env, so migrate runs on in-memory SQLite.
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
 
       - name: Run CI Checks
         run: composer ci:check
