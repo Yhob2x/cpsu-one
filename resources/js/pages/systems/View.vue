@@ -6,7 +6,7 @@ import {
     CloseIcon as X,
 } from 'dafyn/vue';
 import { useSessionStorage } from '@vueuse/core';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { systemIcon } from '@/lib/systemIcons';
 import type { SystemCard } from '@/types';
@@ -28,8 +28,15 @@ if (!tabs.value.some((t) => t.id === props.system.id)) {
     tabs.value = [...tabs.value, { id, name, code, icon }];
 }
 
-// shortcut: switching tabs does not change the URL, so a refresh reopens the system the page was loaded for.
 const activeId = ref(props.system.id);
+// The address follows the selected tab (client-side, no reload), so refresh, bookmark and share open that system.
+watch(activeId, (id) =>
+    router.replace({
+        url: `/systems/${id}/view`,
+        preserveState: true,
+        preserveScroll: true,
+    }),
+);
 const active = computed(
     () => tabs.value.find((t) => t.id === activeId.value) ?? tabs.value[0],
 );

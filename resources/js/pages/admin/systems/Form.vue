@@ -15,7 +15,7 @@ import type { Options } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'System Directory', href: '/admin/systems' }],
+        breadcrumbs: [{ title: 'System directory', href: '/admin/systems' }],
     },
 });
 

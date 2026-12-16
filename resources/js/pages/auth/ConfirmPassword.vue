@@ -11,6 +11,8 @@ import {
     store as confirmStore,
 } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
+import TextLink from '@/components/TextLink.vue';
+import { edit } from '@/routes/profile';
 
 defineOptions({
     layout: {
@@ -66,4 +68,13 @@ defineOptions({
             </div>
         </div>
     </Form>
+
+    <!-- Google-created accounts have a password nobody knows, so this page is a dead end for them without a way back. -->
+    <p class="text-center text-sm text-pretty text-muted-foreground">
+        Signed in with Google? You do not have a CPSU ONE password and do not
+        need these settings: your Google account protects your sign-in.
+    </p>
+    <TextLink :href="edit()" class="text-center text-sm">
+        Back to my account
+    </TextLink>
 </template>

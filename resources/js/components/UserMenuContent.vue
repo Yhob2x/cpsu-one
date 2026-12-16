@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOutIcon as LogOut, GearIcon as Settings } from 'dafyn/vue';
+import { LogOutIcon as LogOut, UserIcon } from 'dafyn/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -33,7 +33,7 @@ defineProps<Props>();
     <DropdownMenuGroup>
         <DropdownMenuItem :as-child="true">
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
-                <Settings class="mr-2 h-4 w-4" />
+                <UserIcon class="mr-2 h-4 w-4" aria-hidden="true" />
                 My profile
             </Link>
         </DropdownMenuItem>
@@ -47,7 +47,7 @@ defineProps<Props>();
             as="button"
             data-test="logout-button"
         >
-            <LogOut class="mr-2 h-4 w-4" />
+            <LogOut class="mr-2 h-4 w-4" aria-hidden="true" />
             Sign out
         </Link>
     </DropdownMenuItem>

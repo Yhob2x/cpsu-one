@@ -65,7 +65,7 @@ const chip = (active: boolean) =>
     >
         <Heading
             title="Services"
-            description="Systems you can open. Click one to go straight in."
+            description="Every system you have access to. Select one to open it."
         />
 
         <div
@@ -79,7 +79,7 @@ const chip = (active: boolean) =>
                     class="size-5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                 />
-                <span class="sr-only">Search systems</span>
+                <span class="sr-only">Search services</span>
                 <input
                     v-model="search"
                     type="search"
@@ -91,7 +91,7 @@ const chip = (active: boolean) =>
             <div
                 class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
                 role="group"
-                aria-label="Filter systems"
+                aria-label="Filter services"
             >
                 <button
                     type="button"
@@ -138,7 +138,7 @@ const chip = (active: boolean) =>
             :title="
                 view === 'favorites' && !search
                     ? 'No favorites yet'
-                    : 'No systems found'
+                    : 'No services found'
             "
             :description="
                 view === 'favorites' && !search

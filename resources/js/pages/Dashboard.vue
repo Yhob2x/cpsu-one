@@ -55,6 +55,12 @@ const props = defineProps<{
     /** Featured News from cpsu.edu.ph; deferred, so undefined on first paint. */
     news?: NewsItem[];
     newsArchive: string;
+    /** Today's shared verse (Asia/Manila), from the local KJV; null until the Bible is imported. */
+    verse: {
+        text: string;
+        reference: string;
+        translation: string;
+    } | null;
 }>();
 
 const now = new Date();
@@ -118,6 +124,8 @@ const services = computed(() => {
         s.is_favorite ? 0 : recentIds.has(s.id) ? 1 : 2;
     return [...props.systems].sort((a, b) => rank(a) - rank(b)).slice(0, 7);
 });
+// "More" only when the grid had to leave systems out; otherwise it repeats "View all".
+const hasMore = computed(() => props.systems.length > services.value.length);
 </script>
 
 <template>
@@ -125,25 +133,31 @@ const services = computed(() => {
 
     <!-- Narrow, single column with wide gaps: one thing at a time, like the eGovPH app. -->
     <div
-        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 pt-2 pb-10 md:gap-14 md:px-6 md:py-10"
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 pt-2 pb-8 md:gap-12 md:px-6 md:py-8"
     >
         <!-- Phone app header (from md up, the top bar takes over) -->
         <header
-            class="sticky top-0 z-30 -mx-4 -mb-6 flex items-center justify-between gap-4 bg-background/95 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur md:hidden"
+            class="sticky top-0 z-30 -mx-4 -mb-4 flex items-center justify-between gap-4 bg-background/95 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur md:hidden"
         >
             <Link
                 :href="dashboard()"
-                class="touch-target flex items-center gap-1.5 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                class="touch-target flex items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 aria-label="CPSU ONE home"
             >
+                <!-- Same wordmark as the sign-in page (AuthSimpleLayout), scaled to the header. -->
                 <AppLogoIcon class="size-8" alt="" />
+                <span class="h-6 w-px bg-border" aria-hidden="true" />
                 <span
-                    class="text-base font-extrabold tracking-tight whitespace-nowrap text-primary"
+                    class="text-lg font-extrabold tracking-tight whitespace-nowrap"
+                    aria-hidden="true"
                 >
                     CPSU
-                    <span class="rounded-md bg-gold px-1 text-gold-foreground"
-                        >ONE</span
-                    >
+                    <span class="relative text-primary">
+                        ONE
+                        <span
+                            class="absolute -top-0.5 -right-1 h-0.5 w-2.5 -skew-x-12 rounded-sm bg-gold"
+                        />
+                    </span>
                 </span>
             </Link>
             <Link
@@ -294,6 +308,20 @@ const services = computed(() => {
 
         <!-- Services: round icons, the eGovPH home-screen grid -->
         <section aria-labelledby="services-heading" class="space-y-6">
+            <!-- Today's verse: the same for everyone (Asia/Manila), from the local KJV; hidden until imported. -->
+            <figure v-if="verse" class="max-w-3xl space-y-2">
+                <blockquote
+                    class="text-base leading-relaxed text-pretty italic md:text-lg"
+                >
+                    “{{ verse.text }}”
+                </blockquote>
+                <figcaption class="text-sm text-muted-foreground">
+                    <cite class="font-semibold text-primary not-italic">{{
+                        verse.reference
+                    }}</cite>
+                    · {{ verse.translation }}
+                </figcaption>
+            </figure>
             <!-- Heading, search and View all on one row; on phones the search drops to its own full-width line. -->
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
                 <h2
@@ -308,7 +336,7 @@ const services = computed(() => {
                     @submit.prevent="submitSearch"
                 >
                     <label
-                        class="flex h-11 items-center gap-2 rounded-full bg-muted/60 px-4 focus-within:ring-2 focus-within:ring-ring"
+                        class="flex h-12 items-center gap-2 rounded-full bg-muted/60 px-4 focus-within:ring-2 focus-within:ring-ring"
                     >
                         <MagnifyingGlass
                             class="size-5 shrink-0 text-muted-foreground"
@@ -347,6 +375,7 @@ const services = computed(() => {
                     :is-new="s.is_new"
                 />
                 <ServiceShortcut
+                    v-if="hasMore"
                     label="More"
                     title="All services"
                     :icon="Ellipsis"
@@ -357,7 +386,7 @@ const services = computed(() => {
                 v-else
                 :icon="AppWindow"
                 title="No services assigned yet"
-                description="Systems you are authorized to use will appear here."
+                description="Systems you may use appear here once they are assigned to you. Ask your CPSU ONE administrator if you need access."
             />
         </section>
 

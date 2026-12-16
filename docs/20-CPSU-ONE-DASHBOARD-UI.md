@@ -2,61 +2,52 @@
 
 ## Purpose
 
-Records how the eGovPH home screen was used as a layout reference, and what the CPSU ONE dashboard actually contains.
+Records how the eGovPH home screen was used as a layout reference, and what the CPSU ONE dashboard actually contains. Updated 16 December 2026 to match the code after the top-bar layout and the UX workflow pass ([docs/ux-audit/UX_IMPLEMENTATION_REPORT.md](ux-audit/UX_IMPLEMENTATION_REPORT.md)).
 
 ## Reference interpretation
 
-The eGovPH screenshot was used for **structure only**: section order, proportions, round icon grid, carousel, featured cards and a bottom bar with a raised center button.
+The eGovPH screenshot was used for **structure only**: section order, proportions, round icon grid, carousel and a bottom bar with a raised center button.
 
 Everything visible was replaced with CPSU ONE content:
 
 - the official CPSU seal
-- CPSU green `#004d07` and gold `#f5c400`
+- CPSU green and gold (tokens in [design.md](../design.md) §B)
 - CPSU wording, services and destinations
 
 No eGovPH logos, artwork, colors or government services remain.
 
-| Reference (eGovPH)                     | CPSU ONE                                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| eGovPH logo + bell                     | CPSU seal + "CPSU ONE" wordmark, bell with unread dot (phones only), menu button            |
-| Photo, "Hi, Josie", mobile number      | Initials avatar, time-based greeting, full name, position, office · campus. No phone number |
-| Philippine-flag island artwork         | `HeroIllustration`: a neutral campus building drawn for CPSU ONE (not official artwork)     |
-| 8 government shortcuts                 | Up to 6 authorized systems + Announcements, More                                            |
-| eJobs promotional banner               | `PromoCarousel`: 3 CPSU ONE banners linking to Services, Favorites and Announcements        |
-| Featured eGovPH Services               | Featured CPSU Services: one card per system the employee may open                           |
-| Home / News / [ID] / History / Account | Home / Favorites / [Services] / Updates / Account                                           |
+| Reference (eGovPH)                     | CPSU ONE                                                                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| eGovPH logo + bell                     | CPSU seal + "CPSU ONE" wordmark, Updates bell with unread dot (phones only)                         |
+| Photo, "Hi, Josie", mobile number      | Initials avatar, date, "Mabuhay, <first name>", office · campus. No phone number                    |
+| Philippine-flag island artwork         | A decorative leaf pattern on the green welcome card (not official artwork)                          |
+| 8 government shortcuts                 | Up to 7 authorized systems (starred first, then recently opened), plus **More** when there are more |
+| eJobs promotional banner               | `NewsCarousel`: Featured CPSU News from cpsu.edu.ph                                                 |
+| Home / News / [ID] / History / Account | Home / Favorites / [Services] / Updates / Account                                                   |
 
 ## Implemented structure
 
-The page is `resources/js/pages/Dashboard.vue`. Its data comes from `DashboardController`, and everything in it is real data except the banner copy.
+The page is `resources/js/pages/Dashboard.vue`. Its data comes from `DashboardController`, and everything in it is real data.
 
-1. **Phone header** (`md:hidden`, sticky, safe-area aware):
-    - The seal and wordmark link to Home.
-    - The menu button opens the sidebar, for the admin pages.
-    - The layout's default bar is hidden on this page through `hideMobileHeader`.
-2. **Welcome banner** (from `md`): avatar (same initials as the top bar), the full date, "Good afternoon, <first name>", then the full name with a "Verified in HRIS" mark for accounts linked to HRIS. Below a divider, a labelled grid (2 columns on tablets, 4 on desktops) shows Office, Campus, Employee ID and CPSU email, each only when HRIS has it. The name is not repeated in the grid. Names, offices and campuses are shown in normal case through `humanize()` (`lib/humanize.ts`); stored values keep HRIS's capitals. All values are what CPSU ONE stored at sign-in and in the hourly sync: the dashboard makes no live HRIS request (Settings → Profile shows the live record). When HRIS has no office or campus, the banner says so and names the administrator as the contact. The greeting links to My Profile.
-3. **Context strip and search:** office · campus and the date (phones only; desktop shows them in the welcome band), then a services search box that opens `/systems?search=`.
-4. **Favorites:** a labelled row of four: up to three starred systems and **More**, which opens Services. With no favorites, a line says "Tap the star on a service to pin it here." "View all" opens Services filtered to favorites.
-    - "New" means the system was created in the last 14 days (`is_new` in `UniversitySystem::toCard`).
-5. **Your services:** every authorized system, filtered by category buttons.
-6. **Updates:** the latest announcements, with "View all".
-7. **Featured CPSU News:** the news banner from cpsu.edu.ph, loaded deferred so it never blocks the page. It is 16:9 on phones, 21:9 from `md` and 4:1 from `lg`.
+1. **Phone header** (`md:hidden`, sticky, safe-area aware): seal and the sign-in page's wordmark ("CPSU" dark, "ONE" green with a gold slash) link to Home; the Updates bell (red dot when there are unread updates) opens Updates. From `md` up the top bar (`AppHeader`) replaces it (`hideMobileHeader`).
+2. **Welcome card:** avatar (same initials as the top bar), date, "Mabuhay, <first name>" with a "Verified in HRIS" mark for linked accounts. Phones show office · campus under the name; from `md` a labelled row shows Office, Campus, Employee ID and CPSU email, each only when HRIS has it. Values are what CPSU ONE stored at sign-in and in the hourly sync (no live HRIS request; Account → Profile shows the live record). When HRIS has no office or campus, the card says so and names the administrator as the contact. The card links to the profile.
+3. **Services:** at the top, today's Bible verse as a plain italic quote with its reference and "King James Version (KJV)" beneath (no heading, no icon, no card). It is the same for every employee from midnight to midnight Asia/Manila, comes from CPSU ONE's own copy of the KJV in MySQL (never an outside service), and is hidden until `php artisan cpsu:bible-import` has run; source, licence and selection rules are in [database/data/README.md](../database/data/README.md). Then the heading, a search box that opens `/systems?search=`, and "View all". Below, the round icon grid: up to 7 systems the employee may open, starred first, then recently opened, then the rest. A **More** tile follows only when the employee has more than 7 systems; otherwise every system is already on screen and "View all" is the way to the full directory. "New" means the system was created in the last 14 days (`is_new` in `UniversitySystem::toCard`).
+4. **Updates:** the latest announcements with an "n new" count and "View all".
+5. **Featured CPSU News:** from cpsu.edu.ph, loaded deferred so it never blocks the page; a row of cards (1 + peek / 2 / 3 per view) with swipe on touch screens.
 
-The employee's own work (services, then updates) comes before university news. The unread-count and favorites-count tiles were removed: the unread count is on the phone bell and in Updates ([design.md](../design.md), appendix finding 1).
+The employee's own work (services, then updates) comes before university news. Count tiles were removed: a count belongs next to the list it counts.
 
-The phone header follows the eGovPH layout: seal and wordmark on the left, an Updates bell (red dot when there are unread updates) on the right. Below it, the avatar with "Mabuhay, <first name>" and the position title links to the profile. Then come an office · campus and date strip and a services search box that opens `/systems?search=`. Featured services are a 2-column tile grid on phones.
-
-The bottom bar is `MobileBottomNav.vue`: Home, Favorites (`/systems?favorites=1`), the raised center **Services** button, Updates and Account. The sidebar uses the same words: Dashboard, Services, Updates, My Profile, Help.
+The bottom bar is `MobileBottomNav.vue`: Home, Favorites (`/systems?favorites=1`), the raised center **Services** button, Updates and Account. The top bar uses the same words: Dashboard, Services, Updates, Help, the Admin menu (by permission) and the account menu.
 
 ## Responsive behavior
 
-| Width     | Layout                                                                                               |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| < 768 px  | Single column; phone header; 4-column grid; horizontal carousel and featured cards; fixed bottom bar |
-| 768–1023  | Sidebar instead of the bottom bar; welcome sits on a tinted panel; 8-column grid; cards still scroll |
-| ≥ 1024 px | Content centered at `max-w-6xl`; carousel shows all 3 banners; featured cards in a 3-column grid     |
+| Width     | Layout                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------- |
+| < 768 px  | Single column; phone header; 4-column icon grid; news cards scroll sideways; fixed bottom bar |
+| 768–1023  | Top bar instead of the bottom bar; HRIS details in a 2-column row; 8-column icon grid         |
+| ≥ 1024 px | Content in `max-w-7xl`; HRIS details in one row; 3 news cards per view                        |
 
-All controls have hover, `active` and `focus-visible` states. Unauthorized systems are never sent to the page.
+Section gaps are 32 px on phones and 48 px from `md` (design.md §D). All controls have hover, `active` and `focus-visible` states. Unauthorized systems are never sent to the page.
 
 ## PWA
 
@@ -64,10 +55,10 @@ The existing manifest, icons and `public/sw.js` are unchanged. The dashboard is 
 
 ## Known limitations
 
-- **Banner copy is static** in `PromoCarousel.vue`. Editing it from the admin area would need a banners table and an admin screen.
 - **No real photos.** The avatar shows initials. `employee_profiles.photo_path` exists, but no upload exists yet.
 - **No separate notifications module.** The bottom bar's "Updates" item opens Announcements.
 - **Short shortcut labels depend on the system code,** so admins should keep codes short and readable.
+- **"New" shows on every system for 14 days,** so a newly launched directory shows a "New" badge on almost every tile.
 
 ## Spacing and touch-target standard
 

@@ -172,6 +172,7 @@ composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
 php artisan db:seed --class=RolesAndPermissionsSeeder --force   # roles & permissions only
+php artisan cpsu:bible-import    # daily verse text from database/data (local file, no network; safe to re-run)
 php artisan storage:link
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ln -sfn /var/www/cpsu-one/releases/20261210T0900 /var/www/cpsu-one/current
@@ -204,7 +205,7 @@ Never run the `DevelopmentSeeder` in production.
 
 ## 11. Updates
 
-Repeat step 9 in a new release folder, skipping the seeding and the super-administrator creation, then run `php artisan queue:restart`.
+Repeat step 9 in a new release folder, skipping the seeding and the super-administrator creation, then run `php artisan queue:restart`. `cpsu:bible-import` is needed only once (or when `database/data/bible-kjv.json.gz` changes); running it again does no harm.
 
 ## 12. Backup
 

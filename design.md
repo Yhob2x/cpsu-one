@@ -22,17 +22,17 @@ Use the Tailwind names (`bg-primary`, `text-muted-foreground` …). **Never writ
 
 ### Brand and surfaces
 
-| Role               | Token                            | Light                 | Dark                  | Use                                                                                                    |
-| ------------------ | -------------------------------- | --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| Primary green      | `primary` / `primary-foreground` | `#1E6B3A` / `#F3F8F0` | `#A8C3A0` / `#132015` | Primary buttons, active states, links, headings that carry the brand                                   |
-| Dark green         | `topbar` / `topbar-foreground`   | `#14532D` / `#F4F7F2` | `#0E1710` / `#E6EEE3` | Desktop top navigation bar only                                                                        |
-| Soft green         | `brand-soft`                     | `#e3f1e6`             | `#243B28`             | Brand surfaces: dashboard hero, active viewer tab, default shortcut circle                             |
-| Gold               | `gold` / `gold-foreground`       | `#F5C400` / `#2B2600` | same                  | Accent: active top-bar underline, "New" dots, "ONE" pill, avatar ring. **Never text on white** (1.6:1) |
-| Gold strong        | `gold-strong`                    | `#A07C00`             | `#F5C400`             | Small filled icons on light surfaces (the favourite star). Not for text                                |
-| Background         | `background`                     | `#FFFFFF`             | `#121C14`             | Page                                                                                                   |
-| Card               | `card`                           | `#FFFFFF`             | `#1A271C`             | Popovers, dialogs                                                                                      |
-| Neutral surface    | `muted`                          | `#F1F2EE`             | `#1F2A21`             | Card tint (`bg-muted/60`), hover (`bg-muted`)                                                          |
-| Secondary / accent | `secondary`, `accent`            | `#EEF0EB`             | `#243527`             | Secondary and ghost button backgrounds and hovers                                                      |
+| Role               | Token                            | Light                 | Dark                  | Use                                                                                                                              |
+| ------------------ | -------------------------------- | --------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Primary green      | `primary` / `primary-foreground` | `#1E6B3A` / `#F3F8F0` | `#A8C3A0` / `#132015` | Primary buttons, active states, links, headings that carry the brand                                                             |
+| Dark green         | `topbar` / `topbar-foreground`   | `#14532D` / `#F4F7F2` | `#0E1710` / `#E6EEE3` | Desktop top navigation bar only                                                                                                  |
+| Soft green         | `brand-soft`                     | `#e3f1e6`             | `#243B28`             | Brand surfaces: dashboard hero, active viewer tab, default shortcut circle                                                       |
+| Gold               | `gold` / `gold-foreground`       | `#F5C400` / `#2B2600` | same                  | Accent: active top-bar underline, "New" dots, the slash over "ONE" in the wordmark, avatar ring. **Never text on white** (1.6:1) |
+| Gold strong        | `gold-strong`                    | `#A07C00`             | `#F5C400`             | Small filled icons on light surfaces (the favourite star). Not for text                                                          |
+| Background         | `background`                     | `#FFFFFF`             | `#121C14`             | Page                                                                                                                             |
+| Card               | `card`                           | `#FFFFFF`             | `#1A271C`             | Popovers, dialogs                                                                                                                |
+| Neutral surface    | `muted`                          | `#F1F2EE`             | `#1F2A21`             | Card tint (`bg-muted/60`), hover (`bg-muted`)                                                                                    |
+| Secondary / accent | `secondary`, `accent`            | `#EEF0EB`             | `#243527`             | Secondary and ghost button backgrounds and hovers                                                                                |
 
 ### Text and lines
 
@@ -100,9 +100,20 @@ Tokens exist in `app.css` (`--space-1` … `--space-4`, `--control-min-height`, 
 | 24 px | `6`                  | `--space-3` | Between content groups; vertical page padding; default page `gap-6` |
 | 32 px | `8`                  | `--space-4` | Between major sections (dashboard, long forms)                      |
 
+The same scale under the names used in design reviews:
+
+| Name | Value | Tailwind | Use                                                  |
+| ---- | ----- | -------- | ---------------------------------------------------- |
+| XS   | 4 px  | `1`      | Icon to text, inside a component only (rule 2 below) |
+| SM   | 8 px  | `2`      | Compact element spacing, adjacent controls           |
+| MD   | 16 px | `4`      | Standard component spacing, card padding             |
+| LG   | 24 px | `6`      | Section spacing inside a page                        |
+| XL   | 32 px | `8`      | Major section separation                             |
+| 2XL  | 48 px | `12`     | Page-level separation (dashboard sections from `md`) |
+
 Rules:
 
-1. **Layout spacing** (page padding, gaps between cards, groups and sections, card padding) uses only 8 / 16 / 24 / 32 px.
+1. **Layout spacing** (page padding, gaps between cards, groups and sections, card padding) uses only 8 / 16 / 24 / 32 px, plus 48 px for page-level separation.
 2. **Spacing inside a component** may use 4 px steps (`gap-1`, `gap-1.5`, `gap-3`), for example between an icon and its label or between a title and its one-line description. These are optical adjustments. Do not use them as layout spacing.
 3. Cards have the same padding on all sides: `p-4`. The one exception is `ApplicationCard`: its media frame sits inside `p-2` so the preview reads as an inset picture.
 4. Adjacent interactive controls are at least 8 px apart (`gap-2`).
@@ -123,7 +134,7 @@ Every page starts with:
 
 | Page type                                 | Max width                                                | Section gap                                |
 | ----------------------------------------- | -------------------------------------------------------- | ------------------------------------------ |
-| Dashboard, directories, admin lists       | `max-w-7xl` (1280 px)                                    | `gap-8` dashboard, `gap-6` lists           |
+| Dashboard, directories, admin lists       | `max-w-7xl` (1280 px)                                    | `gap-8 md:gap-12` dashboard, `gap-6` lists |
 | Forms, reading text (announcements, help) | `max-w-3xl` (768 px)                                     | `gap-6`, `gap-8` for long multi-part forms |
 | Settings panels                           | `md:max-w-2xl` inside the settings layout                | `gap-6`                                    |
 | System viewer                             | full width, `p-2 md:p-4` (most space goes to the system) | `gap-2`                                    |
@@ -139,12 +150,11 @@ Every page starts with:
 
 ### Grids
 
-| Content                           | Grid                                                              |
-| --------------------------------- | ----------------------------------------------------------------- |
-| Launcher shortcuts                | `grid-cols-4 gap-x-2`, `md:max-w-xl` (four fit on a 320 px phone) |
-| Service cards (`ApplicationCard`) | `gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`              |
-| Service rows (dashboard)          | `gap-4 lg:grid-cols-2`                                            |
-| Lists of announcements            | one column, `gap-4`                                               |
+| Content                           | Grid                                                            |
+| --------------------------------- | --------------------------------------------------------------- |
+| Launcher shortcuts                | `grid-cols-4 gap-x-2 gap-y-6 md:grid-cols-8` (7 systems + More) |
+| Service cards (`ApplicationCard`) | `gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`            |
+| Lists of announcements            | one column, `gap-4`                                             |
 
 ## F. Component standards
 
@@ -156,7 +166,7 @@ Reuse first. Do not build a second version of anything below.
 | Card (content)       | plain `div`/`a`                                                                                                                                                 | Borderless: `rounded-2xl bg-muted/60 p-4`, `hover:bg-muted` if clickable. No `border`, no `shadow`                                                                                                                                                    |
 | Application tile     | `ApplicationCard`                                                                                                                                               | 16:10 preview or tinted icon, 36 px category icon, 16 px semibold name, 12 px code · category, favourite star (40/48 px). The whole card is the link                                                                                                  |
 | Launcher shortcut    | `ServiceShortcut`                                                                                                                                               | Round tint circle up to 64/72 px, 28 px icon, one-line label with ellipsis, gold "New" dot or count badge                                                                                                                                             |
-| Search field         | pattern in `systems/Index.vue` / `Dashboard.vue`                                                                                                                | 48 px (`h-12`; the dashboard search is 56 px), `rounded-2xl`, leading search icon, `type="search"`, a `<label>` (visually hidden), `focus-within:ring-2`                                                                                              |
+| Search field         | pattern in `systems/Index.vue` / `Dashboard.vue`                                                                                                                | 48 px (`h-12`), `rounded-2xl` (`rounded-full` on the dashboard), leading search icon, `type="search"`, a `<label>` (visually hidden), `focus-within:ring-2`                                                                                           |
 | Text input           | `ui/input`                                                                                                                                                      | 40 px, `rounded-md`, `border-input`, `text-base md:text-sm`                                                                                                                                                                                           |
 | Dropdown / select    | `NativeSelect` (forms), `ui/dropdown-menu` (menus)                                                                                                              | Same size and border as `ui/input`                                                                                                                                                                                                                    |
 | Checkbox             | `ui/checkbox`                                                                                                                                                   | Always with a `Label`                                                                                                                                                                                                                                 |
@@ -231,7 +241,23 @@ Decide in this order: should it animate at all, why, which easing, how long.
 | Breadcrumbs                   | Shown only when there are two or more crumbs (one crumb only repeats the title). Set with `defineOptions({ layout: { breadcrumbs } })`                                                                                                                                                   |
 
 - New employee pages get a link in `AppHeader`'s `nav` list. Admin pages go in `useAdminNav` with their permission.
-- Labels are one or two plain words. The same place has the same name everywhere: **Services** (systems directory), **Updates** (announcements), **Help**, **Account**.
+- Labels are one or two plain words in sentence case. **The same place has the same name** in the nav, the page `h1`, the breadcrumb and the browser tab:
+
+| Place                  | Name                                                               |
+| ---------------------- | ------------------------------------------------------------------ |
+| `/dashboard`           | **Dashboard** (top bar), **Home** (bottom bar: the phone app word) |
+| `/systems`             | **Services**; the items in it are "systems"                        |
+| `/systems?favorites=1` | **Favorites**                                                      |
+| `/announcements`       | **Updates**                                                        |
+| `/settings/*`          | **Account** (sections: Profile, Security, Appearance)              |
+| `/settings/profile`    | **My profile** in the account menu and the browser tab             |
+| `/help`                | **Help**                                                           |
+| `/admin/users`         | **Roles**                                                          |
+| `/admin/systems`       | **System directory**                                               |
+| `/admin/announcements` | **Announcements** (what employees see under Updates)               |
+| `/admin/audit-logs`    | **Audit logs**                                                     |
+
+- Every page has a way back without the browser's Back button: the top bar (all sizes) and the bottom bar (phones) are on every app page. Pages in the auth layout (confirm password, two-factor) have no app navigation, so each one carries its own link back.
 - A "Skip to main content" link is the first focusable element on every page.
 
 ## H. Responsive and touch
@@ -296,7 +322,38 @@ Never change iframe source URLs, sandbox, `allow`, sign-in or session handling, 
 - Colour is never the only signal.
 - One `h1` per page, then `h2` sections in order.
 
-## K. Future module compliance
+## K. Workflow rules and do's and don'ts
+
+These keep journeys short. The reasoning behind each one is in [docs/ux-audit/UX_WORKFLOW_OPTIMIZATION.md](docs/ux-audit/UX_WORKFLOW_OPTIMIZATION.md).
+
+**Workflow rules**
+
+1. **One step to a system.** A system opens from the dashboard grid, a Services card or search results in one tap. No intermediate detail page.
+2. **Never send people back to the dashboard to switch.** The top bar and bottom bar are on every page, and the viewer keeps several systems open as tabs.
+3. **The address is the state.** Filters, searches and the selected viewer tab are in the URL, so refresh, bookmark, share and Back all work.
+4. **Do not ask for what the server knows.** Name, email, office and campus come from HRIS; never put them in a form.
+5. **Confirm only what is destructive or wide-reaching** (delete, deactivate, revoke access) with `ConfirmAction`. Favorites, filters, opening a system and signing out do not ask.
+6. **Every result is visible.** Saves end in a toast; failures explain what to do next; loading shows a skeleton or spinner within 100 ms.
+7. **One entry point per destination per section.** A shortcut that only repeats a link already on screen is removed (for example, "More" shows only when the grid hides systems).
+
+**Do**
+
+- Reuse the components in §F and the page container in §E.
+- Name the place the same way everywhere (§G table).
+- Say why a list is empty and what to do.
+- Give every page in the auth layout its own way back.
+- Keep security steps (password confirmation, two-factor, audit logging); explain them in plain words instead.
+
+**Don't**
+
+- Don't add dashboard widgets, counts or charts that repeat a list already on the page.
+- Don't add a confirmation dialog to a low-risk, reversible action.
+- Don't add a second navigation menu, sidebar or "back to dashboard" button.
+- Don't use Title Case for page names, or a different name in the nav and the heading.
+- Don't change anything inside an embedded system or its launch route (§I).
+- Don't hard-code colours, sizes or spacing outside the scales above.
+
+## L. Future module compliance
 
 - Every new page, module, component and feature follows this file. Start from the page container in §E, `Heading`, and the components in §F.
 - **Do not invent** colours, spacing values, font sizes, radii, shadows or component styles. If something new is truly needed, add the token to `app.css` (light and dark) **and** document it here in the same change.
@@ -320,6 +377,10 @@ This audit builds on the earlier audit in `docs/ux-audit` (14 December 2026). Fi
 | 6   | Low      | System registration form used a 40 px section gap                                                                                                      | `gap-8`                                                                                                                                              |
 | 7   | Low      | The viewer had no `h1`; the toolbar used 4 px gaps between controls                                                                                    | `sr-only` `h1` with the system name; `gap-2`                                                                                                         |
 | 8   | Info     | docs/09 and docs/ux-audit/06 still describe Phosphor icons, a sidebar and old colours                                                                  | This file replaces them as the reference                                                                                                             |
+
+### Workflow pass, 16 December 2026
+
+The end-to-end workflow audit is in [docs/ux-audit/UX_AUDIT.md](docs/ux-audit/UX_AUDIT.md); what changed is in [UX_IMPLEMENTATION_REPORT.md](docs/ux-audit/UX_IMPLEMENTATION_REPORT.md). It added §K and the naming table in §G, and brought §D, §E and §F in line with the code (dashboard gaps, launcher grid, 48 px dashboard search).
 
 ### Remaining issues (not changed)
 

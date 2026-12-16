@@ -11,9 +11,7 @@ import type { Paginated } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [
-            { title: 'Manage Announcements', href: '/admin/announcements' },
-        ],
+        breadcrumbs: [{ title: 'Announcements', href: '/admin/announcements' }],
     },
 });
 
@@ -45,7 +43,7 @@ const destroy = (id: number, done: () => void) =>
 </script>
 
 <template>
-    <Head title="Manage Announcements" />
+    <Head title="Announcements" />
 
     <div
         class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6"
@@ -53,7 +51,7 @@ const destroy = (id: number, done: () => void) =>
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 title="Announcements"
-                description="Publish announcements to the whole university."
+                description="Publish announcements to the whole university. Employees see them under Updates."
             />
             <Button as-child
                 ><Link href="/admin/announcements/create"

@@ -10,9 +10,7 @@ import type { Options } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [
-            { title: 'Manage Announcements', href: '/admin/announcements' },
-        ],
+        breadcrumbs: [{ title: 'Announcements', href: '/admin/announcements' }],
     },
 });
 

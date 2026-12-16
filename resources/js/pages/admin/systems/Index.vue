@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'System Directory', href: '/admin/systems' }],
+        breadcrumbs: [{ title: 'System directory', href: '/admin/systems' }],
     },
 });
 
@@ -37,7 +37,7 @@ const accessLabel = (s: {
 </script>
 
 <template>
-    <Head title="System Directory" />
+    <Head title="System directory" />
 
     <div
         class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6"

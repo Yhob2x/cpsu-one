@@ -18,7 +18,7 @@ import { send } from '@/routes/verification';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'My Profile', href: edit() }],
+        breadcrumbs: [{ title: 'My profile', href: edit() }],
     },
 });
 
@@ -68,7 +68,7 @@ const fields = computed(() =>
 </script>
 
 <template>
-    <Head title="My Profile" />
+    <Head title="My profile" />
 
     <div class="flex flex-col space-y-6">
         <Heading

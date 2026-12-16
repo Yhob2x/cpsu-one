@@ -12,7 +12,7 @@ import type { Paginated } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Audit Logs', href: '/admin/audit-logs' }],
+        breadcrumbs: [{ title: 'Audit logs', href: '/admin/audit-logs' }],
     },
 });
 
@@ -56,7 +56,7 @@ const tabClass = (active: boolean) =>
 </script>
 
 <template>
-    <Head title="Audit Logs" />
+    <Head title="Audit logs" />
 
     <div
         class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6"

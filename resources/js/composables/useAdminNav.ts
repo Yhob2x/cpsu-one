@@ -8,7 +8,7 @@ import { computed } from 'vue';
 import { usePermissions } from '@/composables/usePermissions';
 import type { NavItem } from '@/types';
 
-// Shared by the desktop sidebar and the mobile Account page.
+// Shared by the top bar's Admin menu and the phone Account page; titles match each page's heading.
 export function useAdminNav() {
     const { can } = usePermissions();
 
@@ -21,19 +21,19 @@ export function useAdminNav() {
                 permission: 'users.manage',
             },
             {
-                title: 'System Directory',
+                title: 'System directory',
                 href: '/admin/systems',
                 icon: Settings2,
                 permission: 'systems.manage',
             },
             {
-                title: 'Manage announcements',
+                title: 'Announcements',
                 href: '/admin/announcements',
                 icon: Megaphone,
                 permission: 'announcements.manage',
             },
             {
-                title: 'Audit Logs',
+                title: 'Audit logs',
                 href: '/admin/audit-logs',
                 icon: ScrollText,
                 permission: 'audit.view',
