@@ -67,3 +67,25 @@ The existing manifest, icons and `public/sw.js` are unchanged. The dashboard is 
 - **No real photos.** The avatar shows initials. `employee_profiles.photo_path` exists, but no upload exists yet.
 - **No separate notifications module.** The bottom bar's "Updates" item opens Announcements.
 - **Short shortcut labels depend on the system code,** so admins should keep codes short and readable.
+
+## Spacing and touch-target standard
+
+Use the shared spacing tokens defined in `resources/css/app.css` for new and revised screens. The scale is intentionally limited to 8px increments:
+
+| Token | Value | Intended use |
+| --- | ---: | --- |
+| `--space-1` | 8px | Gap between related items, icon and label, adjacent controls |
+| `--space-2` | 16px | Component padding and compact field/group spacing |
+| `--space-3` | 24px | Separation between distinct content groups |
+| `--space-4` | 32px | Separation between major page sections |
+
+Implementation rules:
+
+1. Prefer these four spacing values for layout decisions. Avoid introducing one-off pixel values without a documented reason.
+2. Keep related content together with 8px gaps; separate unrelated groups with 24px.
+3. Align section headings, descriptions, fields and cards to the same content edge.
+4. Use equal padding on all four sides of cards unless the component has a documented structural reason not to.
+5. Interactive controls should be at least 48px high, with 8px between adjacent controls. Small icon-only controls must retain a 48px touch target on coarse-pointer devices.
+6. Preserve responsive behavior: use the same spacing logic on mobile and desktop, reducing outer page padding only when the viewport requires it.
+
+These tokens establish the shared standard for future work; existing component-specific Tailwind spacing classes are not automatically rewritten by defining the tokens.

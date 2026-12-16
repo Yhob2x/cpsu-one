@@ -96,6 +96,14 @@
 }
 
 :root {
+    /* CPSU ONE spacing system: use 8px increments for layout and component rhythm. */
+    --space-1: 0.5rem;  /* 8px: within a related group */
+    --space-2: 1rem;    /* 16px: compact component spacing */
+    --space-3: 1.5rem;  /* 24px: between content groups */
+    --space-4: 2rem;    /* 32px: between major sections */
+    --control-min-height: 3rem; /* 48px: minimum interactive control height */
+    --control-gap: var(--space-1);
+
     --background: #ffffff;
     --foreground: #1c2a1e;
     --card: #ffffff;
