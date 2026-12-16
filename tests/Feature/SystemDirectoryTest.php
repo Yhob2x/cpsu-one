@@ -72,6 +72,25 @@ class SystemDirectoryTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('systems', 0));
     }
 
+    public function test_search_tolerates_typos_and_ranks_the_best_match_first()
+    {
+        $user = $this->employee();
+        $hris = $this->system(['access_type' => 'all_employees', 'code' => 'HRIS', 'name' => 'Human Resource Information System']);
+        $doc = $this->system(['access_type' => 'all_employees', 'code' => 'DOCTRACK', 'name' => 'Document Tracking System', 'description' => 'Tracks human resource memos']);
+        $this->system(['access_type' => 'all_employees', 'code' => 'PROC', 'name' => 'Procurement']);
+
+        $ids = fn (string $search) => collect($this->actingAs($user)->get(route('systems.index', ['search' => $search]))
+            ->viewData('page')['props']['systems'])->pluck('id')->all();
+
+        $this->assertSame([$hris->id], $ids('hirs'));                    // swapped letters
+        $this->assertSame([$doc->id], $ids('dts'));                      // acronym of "Document Tracking System"
+        $this->assertSame([$hris->id], $ids('hr'));                      // acronym prefix
+        $this->assertSame([$hris->id, $doc->id], $ids('humen resorce')); // typos; name hit ranks above description hit
+        $this->assertSame([$doc->id], $ids('docuemnt'));
+        $this->assertSame([$doc->id], $ids('doc-track'));
+        $this->assertSame([], $ids('xyz'));
+    }
+
     public function test_favorites_toggle()
     {
         $user = $this->employee();

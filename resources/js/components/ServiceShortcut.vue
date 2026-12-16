@@ -36,11 +36,17 @@ defineProps<{
     >
         <!-- Circle fills its grid column up to 64/72px, so a row of four fits on a 320px phone. -->
         <span class="relative w-full max-w-16 sm:max-w-[4.5rem]">
+            <!-- eGovPH-style: one pale circle for every service, Dafyn's own two-tone (duo) icon in CPSU green. -->
             <span
                 class="flex aspect-square w-full items-center justify-center rounded-full ring-primary/30 transition group-hover:ring-2"
                 :class="tint ?? 'bg-brand-soft text-primary'"
             >
-                <component :is="icon" class="size-7" aria-hidden="true" />
+                <component
+                    :is="icon"
+                    variant="duo"
+                    class="size-7 sm:size-8"
+                    aria-hidden="true"
+                />
             </span>
             <span
                 v-if="badge"
@@ -51,10 +57,9 @@ defineProps<{
             </span>
             <span
                 v-else-if="isNew"
-                class="absolute top-0.5 right-0.5 size-3 rounded-full bg-gold ring-2 ring-background"
-                title="New"
+                class="absolute -top-1 -right-2 rounded-md bg-destructive px-1.5 py-0.5 text-2xs leading-none font-semibold text-white ring-2 ring-background"
             >
-                <span class="sr-only">New</span>
+                New
             </span>
         </span>
         <!-- One line with an ellipsis, like a phone's home screen: a long code (SNOWTICKETING) never runs into its neighbour. The full text stays in the DOM for screen readers. -->

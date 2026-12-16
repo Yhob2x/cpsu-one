@@ -83,7 +83,7 @@ const chip = (active: boolean) =>
                 <input
                     v-model="search"
                     type="search"
-                    placeholder="Search services like HRIS"
+                    placeholder="Search by name, code or category"
                     class="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
                 />
             </label>

@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,20 +27,85 @@ class SystemDirectoryController extends Controller
 
         $systems = UniversitySystem::accessibleBy($user)
             ->with('category')
-            ->when($filters['search'] ?? null, fn ($q, $term) => $q->where(fn ($q) => $q
-                ->where('name', 'like', "%{$term}%")
-                ->orWhere('code', 'like', "%{$term}%")
-                ->orWhere('description', 'like', "%{$term}%")))
             ->when($filters['category'] ?? null, fn ($q, $id) => $q->where('system_category_id', $id))
             ->when($filters['favorites'] ?? false, fn ($q) => $q->whereKey($favoriteIds))
             ->orderBy('name')
             ->get();
+
+        // Filtered in PHP, not SQL: a user sees a few dozen systems at most, and typo tolerance needs levenshtein.
+        if ($words = self::words($filters['search'] ?? '')) {
+            $systems = $systems
+                ->map(fn (UniversitySystem $s) => [$s, self::score($words, $s)])
+                ->filter(fn ($pair) => $pair[1] > 0)
+                ->sortByDesc(fn ($pair) => $pair[1])
+                ->map(fn ($pair) => $pair[0])
+                ->values();
+        }
 
         return Inertia::render('systems/Index', [
             'systems' => $systems->map(fn (UniversitySystem $s) => $s->toCard($favoriteIds)),
             'categories' => SystemCategory::orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
         ]);
+    }
+
+    /**
+     * Lowercase words of a text, accents and punctuation dropped: "Human-Resource (HRIS)" → [human, resource, hris].
+     *
+     * @return list<string>
+     */
+    private static function words(string $text): array
+    {
+        $text = strtolower(Str::ascii($text));
+
+        return preg_split('/[^a-z0-9]+/', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    /**
+     * 0 = no match. Every search word must match some word of the code, name, category or description,
+     * exactly, as a prefix, as a substring, with its letters swapped ("hirs"), or within a few typos ("resorce").
+     *
+     * @param  list<string>  $words
+     */
+    private static function score(array $words, UniversitySystem $s): int
+    {
+        $name = self::words($s->name);
+        $initials = fn (array $ws) => implode('', array_map(fn ($w) => $w[0], $ws));
+        $fields = [ // weight: a hit on the code or name ranks above one in the description
+            // Code, plus the name's acronym with and without small words: "Document Tracking System" → dts.
+            4 => [...self::words($s->code), $initials($name), $initials(array_diff($name, ['of', 'and', 'the', 'for', 'in', 'on']))],
+            3 => $name,
+            2 => self::words((string) $s->category?->name),
+            1 => self::words((string) $s->description),
+        ];
+        $total = 0;
+
+        foreach ($words as $q) {
+            $best = 0;
+            $len = strlen($q);
+            $typos = $len >= 7 ? 2 : ($len >= 4 ? 1 : 0);
+
+            foreach ($fields as $weight => $hay) {
+                foreach ($hay as $w) {
+                    $quality = match (true) {
+                        $w === $q => 4,
+                        str_starts_with($w, $q) => 3,
+                        $len >= 3 && str_contains($w, $q) => 2,
+                        $len >= 3 && count_chars($q, 1) === count_chars($w, 1) => 1,
+                        $typos > 0 && min(levenshtein($q, $w), levenshtein($q, substr($w, 0, $len))) <= $typos => 1,
+                        default => 0,
+                    };
+                    $best = max($best, $quality * $weight);
+                }
+            }
+
+            if ($best === 0) {
+                return 0;
+            }
+            $total += $best;
+        }
+
+        return $total;
     }
 
     /**

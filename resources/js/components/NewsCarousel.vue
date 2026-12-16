@@ -1,38 +1,49 @@
 <script setup lang="ts">
-import { NewspaperIcon as Newspaper } from 'dafyn/vue';
+import {
+    ChevronLeftIcon as CaretLeft,
+    ChevronRightIcon as CaretRight,
+    NewspaperIcon as Newspaper,
+} from 'dafyn/vue';
 import { ref } from 'vue';
 import type { NewsItem } from '@/types';
 
-/** Full-width banner of Featured CPSU News; each slide opens the story on cpsu.edu.ph. */
-const props = defineProps<{ items: NewsItem[] }>();
+/**
+ * Featured CPSU News as a row of cards, like eGovPH's "Featured" row: 1 card + a peek of the next on
+ * phones, 2 on tablets, 3 on desktops. Each card opens the story on cpsu.edu.ph.
+ */
+defineProps<{ items: NewsItem[] }>();
 
 const track = ref<HTMLElement>();
-const active = ref(0);
+const atStart = ref(true);
+const atEnd = ref(false);
 
 function onScroll() {
     const el = track.value;
 
     if (el) {
-        active.value = Math.round(
-            el.scrollLeft / (el.scrollWidth / props.items.length),
-        );
+        atStart.value = el.scrollLeft <= 1;
+        atEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
     }
 }
 
-function goTo(i: number) {
-    const el = track.value;
-    el?.scrollTo({
-        left: (el.scrollWidth / props.items.length) * i,
+// One "page" of cards per press.
+const page = (dir: 1 | -1) =>
+    track.value?.scrollBy({
+        left: dir * track.value.clientWidth,
         behavior: 'smooth',
     });
-}
 </script>
 
 <template>
-    <div aria-roledescription="carousel" aria-label="Featured CPSU News">
+    <div
+        class="relative"
+        aria-roledescription="carousel"
+        aria-label="Featured CPSU News"
+    >
+        <!-- Bleeds to the screen edge on phones so the next card peeks in. -->
         <div
             ref="track"
-            class="flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+            class="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-4 overflow-x-auto px-4 pb-1 md:mx-0 md:scroll-px-0 md:px-0 [&::-webkit-scrollbar]:hidden"
             @scroll.passive="onScroll"
         >
             <a
@@ -43,55 +54,59 @@ function goTo(i: number) {
                 rel="noopener noreferrer"
                 aria-roledescription="slide"
                 :aria-label="`${i + 1} of ${items.length}: ${item.title} (opens in a new tab)`"
-                class="relative block aspect-[16/9] shrink-0 basis-full snap-start overflow-hidden rounded-3xl bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none md:aspect-[21/9] lg:aspect-[4/1]"
+                class="group flex shrink-0 basis-[82%] snap-start flex-col overflow-hidden rounded-2xl bg-muted/60 transition-[background-color,translate] duration-150 hover:-translate-y-0.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]"
             >
-                <img
-                    v-if="item.image"
-                    :src="item.image"
-                    alt=""
-                    :loading="i === 0 ? 'eager' : 'lazy'"
-                    class="absolute inset-0 size-full object-cover"
-                />
-                <Newspaper
-                    v-else
-                    class="absolute top-1/3 left-1/2 size-12 -translate-x-1/2 text-primary/40"
-                    aria-hidden="true"
-                />
-                <!-- Scrim keeps white text readable on any photo -->
                 <span
-                    class="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/80 via-black/55 to-transparent p-4 pt-12 text-white"
+                    class="relative block aspect-[16/10] overflow-hidden bg-brand-soft"
                 >
+                    <img
+                        v-if="item.image"
+                        :src="item.image"
+                        alt=""
+                        :loading="i < 3 ? 'eager' : 'lazy'"
+                        class="absolute inset-0 size-full object-cover transition-[scale] duration-300 group-hover:scale-[1.03]"
+                    />
+                    <Newspaper
+                        v-else
+                        class="absolute top-1/2 left-1/2 size-10 -translate-1/2 text-primary/40"
+                        variant="duo"
+                        aria-hidden="true"
+                    />
+                </span>
+                <span class="flex flex-1 flex-col gap-1.5 p-4">
                     <span
-                        v-if="item.date"
-                        class="text-xs font-medium text-white/85"
-                    >
-                        {{ item.date }}
-                    </span>
-                    <span
-                        class="line-clamp-2 leading-snug font-semibold text-balance"
+                        class="line-clamp-2 leading-snug font-semibold text-pretty"
                     >
                         {{ item.title }}
+                    </span>
+                    <span
+                        v-if="item.date"
+                        class="mt-auto text-xs text-muted-foreground"
+                    >
+                        {{ item.date }}
                     </span>
                 </span>
             </a>
         </div>
 
-        <div v-if="items.length > 1" class="mt-1 flex justify-center">
+        <!-- Desktop arrows; phones and tablets swipe. -->
+        <template v-if="items.length > 3">
             <button
-                v-for="(item, i) in items"
-                :key="item.url"
+                v-for="dir in [-1, 1] as const"
+                :key="dir"
                 type="button"
-                class="touch-target flex h-6 min-w-6 items-center justify-center rounded-full px-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                :aria-label="`Show news ${i + 1}`"
-                :aria-current="i === active ? 'true' : undefined"
-                @click="goTo(i)"
+                class="absolute top-[calc(50%-1.5rem)] hidden size-11 items-center justify-center rounded-full bg-background text-foreground shadow-md ring-1 ring-border transition-[opacity,scale] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] disabled:pointer-events-none disabled:opacity-0 lg:flex"
+                :class="dir < 0 ? '-left-5' : '-right-5'"
+                :disabled="dir < 0 ? atStart : atEnd"
+                :aria-label="dir < 0 ? 'Previous news' : 'Next news'"
+                @click="page(dir)"
             >
-                <!-- 8px dot inside a 24px hit area (WCAG 2.5.8); inactive dots use the 3:1 input-border token (WCAG 1.4.11) -->
-                <span
-                    class="h-2 rounded-full transition-[width,background-color]"
-                    :class="i === active ? 'w-5 bg-primary' : 'w-2 bg-input'"
+                <component
+                    :is="dir < 0 ? CaretLeft : CaretRight"
+                    class="size-5"
+                    aria-hidden="true"
                 />
             </button>
-        </div>
+        </template>
     </div>
 </template>

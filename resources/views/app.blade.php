@@ -33,7 +33,7 @@
         <link rel="icon" href="/favicon.png" type="image/png">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#24442a">
+        <meta name="theme-color" content="#1e6b3a">
         <meta name="apple-mobile-web-app-title" content="CPSU ONE">
 
 

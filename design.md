@@ -24,9 +24,9 @@ Use the Tailwind names (`bg-primary`, `text-muted-foreground` …). **Never writ
 
 | Role               | Token                            | Light                 | Dark                  | Use                                                                                                    |
 | ------------------ | -------------------------------- | --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| Primary green      | `primary` / `primary-foreground` | `#24442A` / `#F3F8F0` | `#A8C3A0` / `#132015` | Primary buttons, active states, links, headings that carry the brand                                   |
-| Dark green         | `topbar` / `topbar-foreground`   | `#183021` / `#F4F7F2` | `#0E1710` / `#E6EEE3` | Desktop top navigation bar only                                                                        |
-| Soft green         | `brand-soft`                     | `#E5EEE1`             | `#243B28`             | Brand surfaces: dashboard hero, active viewer tab, default shortcut circle                             |
+| Primary green      | `primary` / `primary-foreground` | `#1E6B3A` / `#F3F8F0` | `#A8C3A0` / `#132015` | Primary buttons, active states, links, headings that carry the brand                                   |
+| Dark green         | `topbar` / `topbar-foreground`   | `#14532D` / `#F4F7F2` | `#0E1710` / `#E6EEE3` | Desktop top navigation bar only                                                                        |
+| Soft green         | `brand-soft`                     | `#e3f1e6`             | `#243B28`             | Brand surfaces: dashboard hero, active viewer tab, default shortcut circle                             |
 | Gold               | `gold` / `gold-foreground`       | `#F5C400` / `#2B2600` | same                  | Accent: active top-bar underline, "New" dots, "ONE" pill, avatar ring. **Never text on white** (1.6:1) |
 | Gold strong        | `gold-strong`                    | `#A07C00`             | `#F5C400`             | Small filled icons on light surfaces (the favourite star). Not for text                                |
 | Background         | `background`                     | `#FFFFFF`             | `#121C14`             | Page                                                                                                   |
@@ -42,7 +42,7 @@ Use the Tailwind names (`bg-primary`, `text-muted-foreground` …). **Never writ
 | Supporting text             | `muted-foreground`                        | `#565E57` (≥ 4.5:1 on every light surface) | `#A2AD9F`                 |
 | Divider / decorative border | `border`                                  | `#E3E6DF`                                  | `#314634`                 |
 | Form-field border           | `input`                                   | `#8A938A` (≥ 3:1, WCAG 1.4.11)             | `#627A65`                 |
-| Focus ring                  | `ring`                                    | `#24442A`                                  | `#A8C3A0`                 |
+| Focus ring                  | `ring`                                    | `#1E6B3A`                                  | `#A8C3A0`                 |
 | Skeleton highlight          | `shimmer` (used by the `shimmer` utility) | `rgb(255 255 255 / 0.7)`                   | `rgb(255 255 255 / 0.07)` |
 
 ### Semantic colours
@@ -169,7 +169,7 @@ Reuse first. Do not build a second version of anything below.
 | Alert                | `ui/alert`, `AlertError`                                                                                                                                        | Inline, above the content it concerns                                                                                                                                                                                                                 |
 | Notification / toast | vue-sonner via `lib/flashToast.ts`                                                                                                                              | The server flashes `toast: { type, message }`. Never build toasts by hand                                                                                                                                                                             |
 | Dashboard widget     | pattern in `Dashboard.vue`                                                                                                                                      | A section: `h2` + "View all" link, then its content. Do not add count tiles: a count belongs next to the list it counts (e.g. the Updates bell)                                                                                                       |
-| Banner carousel      | `NewsCarousel`                                                                                                                                                  | `rounded-3xl`, 16:9 → 21:9 → 4:1, scroll snap, dot indicators                                                                                                                                                                                         |
+| Banner carousel      | `NewsCarousel`                                                                                                                                                  | row of `rounded-2xl` cards (16:10 photo, title, date): 1 + peek / 2 / 3 per view, scroll snap, arrows on desktop                                                                                                                                      |
 | Announcement         | `AnnouncementCard`                                                                                                                                              | Card tint, unread dot (announced as "Unread"), category badge, date                                                                                                                                                                                   |
 | Empty state          | `EmptyState`                                                                                                                                                    | Icon, title, **why it is empty and what to do**                                                                                                                                                                                                       |
 | Loading              | Inertia progress bar (green); `ui/spinner` in busy buttons; `ui/skeleton` (or the `shimmer` utility on a tinted block) for deferred content; no `animate-pulse` | Disable buttons while submitting                                                                                                                                                                                                                      |
@@ -183,7 +183,7 @@ Reuse first. Do not build a second version of anything below.
 | `rounded-md` (8 px)         | Buttons, inputs, selects, badges                                     |
 | `rounded-lg` / `rounded-xl` | Small inner elements: icon squares, preview frames inside a card     |
 | `rounded-2xl` (16 px)       | Cards, search fields, table wrappers, empty states, the viewer frame |
-| `rounded-3xl` (24 px)       | Only the dashboard hero and the news banner                          |
+| `rounded-3xl` (24 px)       | Only the dashboard welcome card                                      |
 | `rounded-full`              | Chips, avatars, launcher circles, icon buttons, viewer tabs          |
 
 ### Elevation
