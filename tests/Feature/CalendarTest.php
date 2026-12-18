@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\CalendarEvent;
+use App\Services\CalendarExtractor;
 use Database\Seeders\CalendarSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -64,6 +66,36 @@ class CalendarTest extends TestCase
 
         $this->actingAs($this->employee())->get('/admin/calendar')->assertForbidden();
         $this->post('/admin/calendar', ['title' => 'x', 'category' => 'event', 'starts_on' => '2026-01-01'])->assertForbidden();
+    }
+
+    public function test_an_uploaded_calendar_is_imported_once_with_its_monthly_dates()
+    {
+        $this->mock(CalendarExtractor::class)->shouldReceive('extract')->twice()->andReturn([
+            ['category' => 'holiday', 'title' => "New Year's Day", 'starts_on' => '2027-01-01', 'ends_on' => null],
+            ['category' => 'academic', 'title' => 'Entrance Exam – Ilog', 'starts_on' => '2027-02-08', 'ends_on' => '2027-02-09'],
+            ['category' => 'event', 'title' => 'Bad range', 'starts_on' => '2027-03-05', 'ends_on' => '2027-03-01'],
+            ['category' => 'event', 'title' => 'Other year', 'starts_on' => '2026-12-09', 'ends_on' => null],
+        ]);
+        $upload = fn () => $this->post('/admin/calendar/import', ['year' => 2027, 'file' => UploadedFile::fake()->create('calendar.pdf', 100, 'application/pdf')]);
+
+        $this->actingAs($this->employee(['employee', 'super-admin']));
+        $upload()->assertRedirect('/admin/calendar?year=2027');
+
+        $this->assertTrue($this->has('Entrance Exam – Ilog', '2027-02-08', '2027-02-09', 'academic'));
+        $this->assertFalse(CalendarEvent::whereIn('title', ['Bad range', 'Other year'])->exists());
+        $this->assertSame(12, CalendarEvent::where('title', 'Admin Council')->count());
+        // 1st Wednesday of January 2027 is the 6th; 5th working day skips the Jan 1 holiday: Jan 8.
+        $this->assertTrue($this->has('Admin Council', '2027-01-06'));
+        $this->assertTrue($this->has('DTR Submission', '2027-01-08'));
+
+        // Uploading again adds nothing.
+        $count = CalendarEvent::count();
+        $upload();
+        $this->assertSame($count, CalendarEvent::count());
+
+        $this->post('/admin/calendar/import', ['year' => 2027, 'file' => UploadedFile::fake()->create('notes.txt', 1)])
+            ->assertSessionHasErrors('file');
+        $this->actingAs($this->employee())->post('/admin/calendar/import', ['year' => 2027])->assertForbidden();
     }
 
     private function has(string $title, string $start, ?string $end = null, ?string $category = null): bool

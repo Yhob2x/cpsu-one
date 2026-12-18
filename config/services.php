@@ -55,4 +55,10 @@ return [
         'token' => env('HRIS_V1_API_TOKEN'),
     ],
 
+    // Claude API: reads an uploaded calendar of activities (image/PDF) under Admin → Calendar → Import.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+    ],
+
 ];

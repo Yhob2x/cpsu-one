@@ -20,7 +20,9 @@ class CalendarSeeder extends Seeder
             return;
         }
 
-        foreach ([...self::printed(), ...self::monthly()] as [$category, $title, $start, $end]) {
+        $off = array_map(fn (array $e) => $e[2], array_filter(self::printed(), fn (array $e) => in_array($e[0], ['holiday', 'special'], true)));
+
+        foreach ([...self::printed(), ...self::monthly(self::YEAR, $off)] as [$category, $title, $start, $end]) {
             CalendarEvent::create(['category' => $category, 'title' => $title, 'starts_on' => $start, 'ends_on' => $end]);
         }
     }
@@ -87,16 +89,18 @@ class CalendarSeeder extends Seeder
     /**
      * Admin Council (1st Wednesday) and DTR submission (5th working day: weekdays that are not holidays).
      * Acad Council ("2nd Wed every other month") is left out: the printed calendar does not say which months.
+     * Also used by Admin → Calendar → Import for other years.
      *
+     * @param  array<string>  $holidays  Y-m-d dates that are not working days
      * @return list<array{0: string, 1: string, 2: string, 3: null}>
      */
-    private static function monthly(): array
+    public static function monthly(int $year, array $holidays): array
     {
-        $off = array_flip(array_map(fn (array $e) => $e[2], array_filter(self::printed(), fn (array $e) => in_array($e[0], ['holiday', 'special'], true))));
+        $off = array_flip($holidays);
         $rows = [];
 
         foreach (range(1, 12) as $month) {
-            $first = Carbon::create(self::YEAR, $month, 1);
+            $first = Carbon::create($year, $month, 1);
             $rows[] = ['event', 'Admin Council', $first->copy()->nthOfMonth(1, Carbon::WEDNESDAY)->toDateString(), null];
 
             $day = $first->copy();

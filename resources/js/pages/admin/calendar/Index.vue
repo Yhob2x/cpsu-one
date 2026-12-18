@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     CalendarIcon as Calendar,
     ChevronLeftIcon as ChevronLeft,
     ChevronRightIcon as ChevronRight,
 } from 'dafyn/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ConfirmAction from '@/components/ConfirmAction.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import type { CalendarEntry } from '@/lib/calendarCategories';
 import {
     calendarCategories,
@@ -37,6 +39,29 @@ const months = computed(() => {
     return [...groups];
 });
 
+// Import: Claude reads the printed calendar into entries for the year shown.
+const fileInput = ref<HTMLInputElement>();
+const importForm = useForm<{ year: number; file: File | null }>({
+    year: props.year,
+    file: null,
+});
+const upload = () => {
+    const file = fileInput.value?.files?.[0];
+    if (!file) {
+        return;
+    }
+    importForm.year = props.year;
+    importForm.file = file;
+    importForm.post('/admin/calendar/import', {
+        preserveScroll: true,
+        onFinish: () => {
+            if (fileInput.value) {
+                fileInput.value.value = '';
+            }
+        },
+    });
+};
+
 const destroy = (id: number, done: () => void) =>
     router.delete(`/admin/calendar/${id}`, {
         preserveScroll: true,
@@ -55,9 +80,43 @@ const destroy = (id: number, done: () => void) =>
                 title="Calendar"
                 description="The calendar of activities on every employee's dashboard: holidays, deadlines, exams and events."
             />
-            <Button as-child
-                ><Link href="/admin/calendar/create">New entry</Link></Button
-            >
+            <div class="flex flex-col items-end gap-1">
+                <div class="flex gap-2">
+                    <input
+                        id="calendar-file"
+                        ref="fileInput"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        class="sr-only"
+                        :disabled="importForm.processing"
+                        @change="upload"
+                    />
+                    <Button
+                        variant="outline"
+                        :disabled="importForm.processing"
+                        @click="fileInput?.click()"
+                    >
+                        <Spinner v-if="importForm.processing" />
+                        {{
+                            importForm.processing
+                                ? 'Reading calendar…'
+                                : `Import ${year} calendar`
+                        }}
+                    </Button>
+                    <Button as-child
+                        ><Link href="/admin/calendar/create"
+                            >New entry</Link
+                        ></Button
+                    >
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    Image or PDF of the printed calendar. Takes about a minute.
+                </p>
+                <InputError
+                    for="calendar-file"
+                    :message="importForm.errors.file"
+                />
+            </div>
         </div>
 
         <div class="flex items-center gap-1">
@@ -159,7 +218,7 @@ const destroy = (id: number, done: () => void) =>
             v-else
             :icon="Calendar"
             :title="`No entries for ${year}`"
-            description="Add the year's holidays, deadlines and events with New entry."
+            description="Import the printed calendar for the year, or add entries one by one with New entry."
         />
     </div>
 </template>

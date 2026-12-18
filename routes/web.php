@@ -82,6 +82,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('can:announcements.manage')->group(function () {
             Route::resource('announcements', Admin\AnnouncementController::class)->except(['show']);
             // The dashboard's calendar of activities; whoever manages announcements manages it too.
+            Route::post('calendar/import', [Admin\CalendarEventController::class, 'import'])->name('calendar.import');
             Route::resource('calendar', Admin\CalendarEventController::class)->except(['show']);
         });
 
