@@ -4,6 +4,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Options } from '@/types';
 
@@ -21,6 +22,8 @@ const props = defineProps<{
         office: string | null;
         status: string;
         role_ids: number[];
+        microsoft_email: string | null;
+        teams_connected: boolean;
     };
     roles: { id: number; name: string; description: string | null }[];
     statuses: Options;
@@ -29,6 +32,7 @@ const props = defineProps<{
 const form = useForm({
     status: props.user.status,
     role_ids: props.user.role_ids,
+    microsoft_email: props.user.microsoft_email ?? '',
 });
 
 const details: [string, string | null][] = [
@@ -53,7 +57,7 @@ const details: [string, string | null][] = [
     >
         <Heading
             :title="user.name"
-            description="Name, email, campus and office come from HRIS. Here you change CPSU ONE access only; changes are recorded in the audit log."
+            description="Name, email, campus and office come from HRIS. Here you change CPSU ONE access and the Teams account; changes are recorded in the audit log."
         />
 
         <dl class="grid gap-4 rounded-2xl bg-muted/60 p-4 sm:grid-cols-2">
@@ -77,6 +81,28 @@ const details: [string, string | null][] = [
                 </option>
             </NativeSelect>
             <InputError for="status" :message="form.errors.status" />
+        </div>
+
+        <div class="grid max-w-md gap-2">
+            <Label for="microsoft_email">Microsoft 365 account (Teams)</Label>
+            <Input
+                id="microsoft_email"
+                v-model="form.microsoft_email"
+                type="email"
+                autocomplete="off"
+                placeholder="name@cpsu.edu.ph"
+                aria-describedby="microsoft_email-help"
+            />
+            <p id="microsoft_email-help" class="text-xs text-muted-foreground">
+                Set automatically by the person's first Teams sign-in in
+                Messages. Clear it to make them sign in again.
+                {{
+                    user.teams_connected
+                        ? 'Teams is connected now; changing this disconnects it.'
+                        : 'Teams is not connected yet.'
+                }}
+            </p>
+            <InputError :message="form.errors.microsoft_email" />
         </div>
 
         <fieldset class="grid gap-4">

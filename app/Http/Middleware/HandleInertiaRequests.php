@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\TeamsChat;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,6 +39,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // Floating Messages button: shown when the Entra app is configured; the panel loads chats itself.
+            'teams' => fn () => [
+                'enabled' => TeamsChat::enabled(),
+                'connected' => $request->user()?->microsoft_token !== null,
+            ],
             'auth' => [
                 'user' => $request->user(),
                 // UI hints only; every admin route is also authorized on the server.

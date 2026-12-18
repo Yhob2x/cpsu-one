@@ -1,36 +1,22 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     BellIcon as Bell,
     HouseIcon as House,
     LayoutGridIcon as SquaresFour,
-    StarIcon as Star,
+    QrCodeIcon as QrCode,
     UserIcon as User,
 } from 'dafyn/vue';
+import { toast } from 'vue-sonner';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 
-const page = usePage();
 const { isCurrentOrParentUrl } = useCurrentUrl();
 
-// Services and Favorites share /systems; the favorites query tells them apart.
-const onFavorites = () => page.url.includes('favorites=1');
-
-// The middle item is the raised center button.
+// Favorites are reached from the dashboard and Services; the bar keeps the PWA's five main areas.
 const items = [
     { title: 'Home', href: '/dashboard', icon: House },
-    {
-        title: 'Favorites',
-        href: '/systems?favorites=1',
-        icon: Star,
-        active: () => isCurrentOrParentUrl('/systems') && onFavorites(),
-    },
-    {
-        title: 'Services',
-        href: '/systems',
-        icon: SquaresFour,
-        active: () => isCurrentOrParentUrl('/systems') && !onFavorites(),
-    },
-    // "Updates", not "Notifications": the page lists announcements; in-app notifications do not exist yet (docs/17 L8).
+    { title: 'Services', href: '/systems', icon: SquaresFour },
+    // "Updates", not "Notifications": the page lists announcements. Messages is the floating chat button.
     { title: 'Updates', href: '/announcements', icon: Bell },
     {
         title: 'Account',
@@ -42,6 +28,12 @@ const items = [
 
 const isActive = (item: (typeof items)[number]) =>
     item.active ? item.active() : isCurrentOrParentUrl(item.href);
+
+// shortcut: QR code is not built yet; this button only says so. Replace with a Link when its page exists.
+const openQr = () => toast.info('QR code is coming soon.');
+
+const itemClass =
+    'group flex min-h-16 w-full flex-col items-center justify-end gap-1 pb-2.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset';
 </script>
 
 <template>
@@ -50,38 +42,47 @@ const isActive = (item: (typeof items)[number]) =>
         aria-label="Primary"
     >
         <ul class="grid grid-cols-5">
-            <li v-for="(item, i) in items" :key="item.href">
-                <Link
-                    :href="item.href"
-                    class="group flex min-h-16 flex-col items-center justify-end gap-1 pb-2.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-                    :class="
-                        isActive(item)
-                            ? 'font-semibold text-primary'
-                            : 'text-muted-foreground'
-                    "
-                    :aria-current="isActive(item) ? 'page' : undefined"
-                >
-                    <span
-                        v-if="i === 2"
-                        class="-mt-8 flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 shadow-black/10 ring-background transition active:scale-[0.96]"
+            <template v-for="(item, i) in items" :key="item.href">
+                <!-- The raised center button sits between Services and Updates. -->
+                <li v-if="i === 2">
+                    <button
+                        type="button"
+                        :class="[itemClass, 'text-muted-foreground']"
+                        @click="openQr"
+                    >
+                        <span
+                            class="-mt-8 flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 shadow-black/10 ring-background transition active:scale-[0.96]"
+                        >
+                            <QrCode
+                                class="size-7"
+                                variant="solid"
+                                aria-hidden="true"
+                            />
+                        </span>
+                        QR code
+                    </button>
+                </li>
+                <li>
+                    <Link
+                        :href="item.href"
+                        :class="[
+                            itemClass,
+                            isActive(item)
+                                ? 'font-semibold text-primary'
+                                : 'text-muted-foreground',
+                        ]"
+                        :aria-current="isActive(item) ? 'page' : undefined"
                     >
                         <component
                             :is="item.icon"
-                            class="size-7"
-                            variant="solid"
+                            class="size-6 transition-[scale] duration-150 group-active:scale-90"
+                            :variant="isActive(item) ? 'solid' : 'line'"
                             aria-hidden="true"
                         />
-                    </span>
-                    <component
-                        :is="item.icon"
-                        v-else
-                        class="size-6 transition-[scale] duration-150 group-active:scale-90"
-                        :variant="isActive(item) ? 'solid' : 'line'"
-                        aria-hidden="true"
-                    />
-                    {{ item.title }}
-                </Link>
-            </li>
+                        {{ item.title }}
+                    </Link>
+                </li>
+            </template>
         </ul>
     </nav>
 </template>

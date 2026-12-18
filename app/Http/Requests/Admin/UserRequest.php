@@ -22,6 +22,8 @@ class UserRequest extends FormRequest
             'status' => ['required', Rule::in(array_keys(User::STATUSES))],
             'role_ids' => ['array'],
             'role_ids.*' => ['integer', 'exists:roles,id'],
+            // The only Microsoft 365 account this person may connect to Messages (Teams).
+            'microsoft_email' => ['sometimes', 'nullable', 'email', 'max:255', Rule::unique('users', 'microsoft_email')->ignore($this->route('user'))],
         ];
     }
 

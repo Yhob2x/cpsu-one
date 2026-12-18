@@ -7,6 +7,7 @@ use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\SsoReportController;
 use App\Http\Controllers\SystemDirectoryController;
+use App\Http\Controllers\TeamsChatController;
 use App\Support\SsoSigner;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('announcements/{announcement}', [AnnouncementController::class, 'show'])->name('announcements.show');
 
     Route::get('help', HelpController::class)->name('help');
+
+    // Messages: the employee's Microsoft Teams chats (Microsoft Graph, delegated).
+    Route::controller(TeamsChatController::class)->prefix('chat')->name('chat.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('feed', 'feed')->middleware('throttle:60,1')->name('feed');
+        Route::get('photo/{person}', 'photo')->middleware('throttle:300,1')->name('photo');
+        Route::post('{chat}/messages', 'send')->middleware('throttle:30,1')->name('send');
+        Route::get('connect', 'redirect')->name('connect');
+        Route::get('connect/callback', 'callback')->name('callback');
+        Route::delete('connect', 'disconnect')->name('disconnect');
+    });
 
     // Administration: each group is authorized server-side by permission slug.
     Route::prefix('admin')->name('admin.')->group(function () {

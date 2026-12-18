@@ -161,6 +161,17 @@ Start from `.env.example`, then set:
 - `LOG_LEVEL=warning`
 - `MAIL_*` for the university relay
 - `CPSU_EMAIL_DOMAIN` once confirmed, and `CPSU_LOCAL_LOGIN=true`.
+- `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` for Messages (Teams chat), below. Leave them empty to keep Messages off.
+
+### Messages (Microsoft Teams chat)
+
+Done once by the CPSU Microsoft 365 administrator in the Microsoft Entra admin center. It costs nothing.
+
+1. **App registrations > New registration**: name `CPSU ONE`, _Accounts in this organizational directory only_ (single tenant), redirect URI type **Web**: `https://<host>/chat/connect/callback`.
+2. **API permissions > Add > Microsoft Graph > Delegated**: `User.Read`, `User.ReadBasic.All` (colleagues' profile photos), `Chat.ReadWrite`, `Files.ReadWrite` (file attachments, kept in the sender's OneDrive like Teams does), `offline_access`. Choose **Grant admin consent for CPSU** so employees are not asked one by one.
+3. **Certificates & secrets > New client secret**. Put its _Value_ in `MICROSOFT_CLIENT_SECRET`, the _Application (client) ID_ in `MICROSOFT_CLIENT_ID` and the _Directory (tenant) ID_ in `MICROSOFT_TENANT_ID`. Note the secret's expiry date: Messages stops connecting when it expires.
+
+Each employee then opens **Messages** and selects **Connect Microsoft Teams** once. CPSU ONE only uses Graph endpoints that are not billed (its own chats and messages); new messages appear within about 10 seconds because the page checks for them instead of using paid change notifications.
 
 ## 9. First deployment
 

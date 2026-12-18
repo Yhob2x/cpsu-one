@@ -24,12 +24,13 @@ const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 const adminNav = useAdminNav();
 
 // Employee pages; My profile lives in the account menu on the right.
-const nav = [
+const nav = computed(() => [
     { title: 'Dashboard', href: dashboard().url, exact: true },
     { title: 'Services', href: '/systems' },
+    ...(page.props.teams.enabled ? [{ title: 'Messages', href: '/chat' }] : []),
     { title: 'Updates', href: '/announcements' },
     { title: 'Help', href: '/help' },
-];
+]);
 const isActive = (item: { href: string; exact?: boolean }) =>
     item.exact ? isCurrentUrl(item.href) : isCurrentOrParentUrl(item.href);
 const adminActive = computed(() => isCurrentOrParentUrl('/admin'));

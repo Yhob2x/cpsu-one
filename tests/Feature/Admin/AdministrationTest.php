@@ -22,6 +22,25 @@ class AdministrationTest extends TestCase
         ];
     }
 
+    public function test_admin_changes_the_teams_account_and_the_old_connection_is_dropped()
+    {
+        $this->actingAs($this->employee([Role::SUPER_ADMIN]));
+        $target = $this->employee();
+        $target->forceFill(['microsoft_email' => 'old@cpsu.test', 'microsoft_token' => ['access_token' => 'a', 'refresh_token' => 'r', 'expires_at' => 0, 'ms_user_id' => 'x']])->save();
+        User::factory()->create(['microsoft_email' => 'taken@cpsu.test']);
+
+        $this->put("/admin/users/{$target->id}", $this->payload(['microsoft_email' => 'taken@cpsu.test']))
+            ->assertSessionHasErrors('microsoft_email');
+
+        $this->put("/admin/users/{$target->id}", $this->payload(['microsoft_email' => 'New@cpsu.test']))->assertRedirect();
+        $this->assertSame('new@cpsu.test', $target->fresh()->microsoft_email);
+        $this->assertNull($target->fresh()->microsoft_token);
+
+        // Saving without the field (older form) keeps it.
+        $this->put("/admin/users/{$target->id}", $this->payload())->assertRedirect();
+        $this->assertSame('new@cpsu.test', $target->fresh()->microsoft_email);
+    }
+
     public function test_regular_employees_cannot_reach_any_admin_page()
     {
         $this->actingAs($this->employee());

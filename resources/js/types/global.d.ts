@@ -19,6 +19,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            /** Messages (Teams chat): Entra app configured / this employee connected. */
+            teams: { enabled: boolean; connected: boolean };
             [key: string]: unknown;
         };
     }

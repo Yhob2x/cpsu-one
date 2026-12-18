@@ -19,10 +19,12 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
  * @property Carbon|null $last_login_at
+ * @property string|null $microsoft_email the only Microsoft 365 account this user may connect to Messages (Teams)
+ * @property array{access_token: string, refresh_token: ?string, expires_at: int, ms_user_id: string}|null $microsoft_token
  * @property-read Pivot $pivot set only when loaded through a BelongsToMany relation
  */
-#[Fillable(['name', 'email', 'hris_employee_id', 'password', 'status'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'email', 'hris_employee_id', 'password', 'status', 'microsoft_email'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'microsoft_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -44,6 +46,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            // {access_token, refresh_token, expires_at, ms_user_id}: see App\Services\TeamsChat
+            'microsoft_token' => 'encrypted:array',
         ];
     }
 

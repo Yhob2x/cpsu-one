@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppHeader from '@/components/AppHeader.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import ChatLauncher from '@/components/ChatLauncher.vue';
 import MobileBottomNav from '@/components/MobileBottomNav.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
@@ -42,6 +43,7 @@ withDefaults(
         </main>
 
         <MobileBottomNav />
+        <ChatLauncher />
         <Toaster />
     </div>
 </template>

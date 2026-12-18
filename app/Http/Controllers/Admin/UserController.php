@@ -63,6 +63,8 @@ class UserController extends Controller
                 'office' => $user->employeeProfile?->office,
                 'status' => $user->status,
                 'role_ids' => $user->roles->pluck('id'),
+                'microsoft_email' => $user->microsoft_email,
+                'teams_connected' => $user->microsoft_token !== null,
             ],
             'roles' => Role::orderBy('id')->get(['id', 'name', 'description']),
             'statuses' => User::STATUSES,
@@ -84,6 +86,15 @@ class UserController extends Controller
         }
         if ($oldStatus !== $user->status) {
             Audit::log($user->isActive() ? 'user.activated' : 'user.deactivated', $user);
+        }
+
+        if (array_key_exists('microsoft_email', $data)) {
+            $new = filled($data['microsoft_email']) ? Str::lower($data['microsoft_email']) : null;
+            if ($new !== $user->microsoft_email) {
+                // A connected Teams sign-in belongs to the old account: drop it so the new one must connect.
+                Audit::log('user.microsoft_account_changed', $user, ['from' => $user->microsoft_email, 'to' => $new]);
+                $user->forceFill(['microsoft_email' => $new, 'microsoft_token' => null])->save();
+            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Account updated.']);

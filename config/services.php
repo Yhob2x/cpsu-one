@@ -42,6 +42,13 @@ return [
         'redirect' => '/auth/google/callback',
     ],
 
+    // Microsoft Entra app for Teams chat (docs/13): single-tenant, delegated Chat.ReadWrite, Files.ReadWrite, User.Read, User.ReadBasic.All, offline_access.
+    'microsoft' => [
+        'tenant_id' => env('MICROSOFT_TENANT_ID'),
+        'client_id' => env('MICROSOFT_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_CLIENT_SECRET'),
+    ],
+
     // CPSU HRIS v1 API: may this email sign in? (docs/cpsu-hris-data.md)
     'hris' => [
         'url' => env('HRIS_API_URL'),
