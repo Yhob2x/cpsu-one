@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { Deferred, Head, Link, router } from '@inertiajs/vue3';
+import {
+    Deferred,
+    Head,
+    Link,
+    router,
+    usePage,
+    usePoll,
+} from '@inertiajs/vue3';
 import {
     AppWindowIcon as AppWindow,
     BellIcon as Bell,
@@ -14,20 +21,24 @@ import {
     MapPinIcon,
     OfficeIcon,
     MegaphoneIcon as Megaphone,
+    QrCodeIcon as QrCode,
 } from 'dafyn/vue';
 import { computed, ref } from 'vue';
-import AnnouncementCard from '@/components/AnnouncementCard.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import EmployeeQrDialog from '@/components/EmployeeQrDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import HrisAnnouncementCard from '@/components/HrisAnnouncementCard.vue';
+import type { HrisAnnouncement } from '@/components/HrisAnnouncementCard.vue';
 import NewsCarousel from '@/components/NewsCarousel.vue';
 import ServiceShortcut from '@/components/ServiceShortcut.vue';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { getInitials } from '@/composables/useInitials';
 import { firstNameOf, humanize } from '@/lib/humanize';
 import { systemIcon } from '@/lib/systemIcons';
 import { systemLink } from '@/lib/systemLink';
 import { dashboard } from '@/routes';
-import type { AnnouncementSummary, NewsItem, SystemCard } from '@/types';
+import type { NewsItem, SystemCard } from '@/types';
 
 defineOptions({
     layout: {
@@ -50,7 +61,8 @@ const props = defineProps<{
     /** Systems the employee may open, favorites first (server-filtered by access). */
     systems: SystemCard[];
     recent: SystemCard[];
-    announcements: AnnouncementSummary[];
+    /** Current HRIS announcements (all campuses + the employee's); deferred, so undefined on first paint. */
+    hris?: HrisAnnouncement[];
     stats: { systems: number; unread: number };
     /** Featured News from cpsu.edu.ph; deferred, so undefined on first paint. */
     news?: NewsItem[];
@@ -106,8 +118,14 @@ const details = [
     },
     { label: 'CPSU email', value: props.profile.email, icon: MailIcon },
 ].filter((d) => d.value);
-// Same initials as the top-bar avatar (first + last name).
+// Same initials and HRIS photo as the top-bar avatar; the initials show until the photo loads, or when there is none.
 const initials = getInitials(props.profile.name);
+const page = usePage();
+const avatar = computed(() => page.props.auth.user?.avatar);
+const qrOpen = ref(false);
+
+// HRIS announcements change in HRIS: reload just them every minute (the server caches HRIS for a minute too).
+usePoll(60_000, { only: ['hris'] });
 
 const search = ref('');
 const submitSearch = () =>
@@ -210,6 +228,17 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     />
                 </g>
             </svg>
+            <!-- Employee QR, top right (tablets and up; phones have the QR button in the bottom bar). -->
+            <button
+                type="button"
+                class="absolute top-4 right-4 z-10 hidden items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur transition-[background-color,scale] duration-150 hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none active:scale-[0.96] md:top-6 md:right-6 md:flex"
+                aria-haspopup="dialog"
+                @click="qrOpen = true"
+            >
+                <QrCode class="size-5" variant="solid" aria-hidden="true" />
+                My QR code
+            </button>
+            <EmployeeQrDialog v-model:open="qrOpen" />
             <!-- Gold edge along the bottom -->
             <span
                 class="absolute inset-x-0 bottom-0 h-1.5 bg-linear-to-r from-gold via-gold/70 to-transparent"
@@ -219,11 +248,17 @@ const hasMore = computed(() => props.systems.length > services.value.length);
             <!-- Greeting on top; HRIS details as one row along the bottom (tablets and up; phones keep the office line). -->
             <Link
                 href="/settings/profile"
-                class="flex items-center gap-4 rounded-2xl focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none md:gap-5"
+                class="flex items-center gap-4 rounded-2xl focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none md:mr-44 md:gap-5"
             >
                 <Avatar
                     class="size-12 shrink-0 ring-2 ring-gold ring-offset-2 ring-offset-primary md:size-16 dark:ring-offset-brand-soft"
                 >
+                    <AvatarImage
+                        v-if="avatar"
+                        :src="avatar"
+                        alt=""
+                        class="object-cover"
+                    />
                     <AvatarFallback
                         class="bg-gold text-base font-bold text-gold-foreground md:text-xl"
                     >
@@ -398,11 +433,6 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     class="flex items-center gap-2 text-lg font-semibold md:text-xl"
                 >
                     Updates
-                    <span
-                        v-if="stats.unread"
-                        class="rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-gold-foreground tabular-nums"
-                        >{{ stats.unread }} new</span
-                    >
                 </h2>
                 <Link
                     href="/announcements"
@@ -411,22 +441,27 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     View all <span class="sr-only">updates</span>
                 </Link>
             </div>
-            <div
-                v-if="announcements.length"
-                class="stagger grid gap-4 md:grid-cols-2"
-            >
-                <AnnouncementCard
-                    v-for="a in announcements"
-                    :key="a.id"
-                    :announcement="a"
+            <Deferred data="hris">
+                <template #fallback>
+                    <Skeleton class="h-24 rounded-2xl" />
+                </template>
+                <div
+                    v-if="hris?.length"
+                    class="stagger grid gap-4 md:grid-cols-2"
+                >
+                    <HrisAnnouncementCard
+                        v-for="a in hris"
+                        :key="a.id"
+                        :announcement="a"
+                    />
+                </div>
+                <EmptyState
+                    v-else
+                    :icon="Megaphone"
+                    title="No announcements"
+                    description="There are no current HRIS announcements for your campus."
                 />
-            </div>
-            <EmptyState
-                v-else
-                :icon="Megaphone"
-                title="No announcements"
-                description="There are no current announcements for your campus or office."
-            />
+            </Deferred>
         </section>
 
         <!-- Featured News from cpsu.edu.ph (deferred: never blocks the page), last -->

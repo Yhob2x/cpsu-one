@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Settings\ProfileController;
 use App\Services\TeamsChat;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -45,7 +46,10 @@ class HandleInertiaRequests extends Middleware
                 'connected' => $request->user()?->microsoft_token !== null,
             ],
             'auth' => [
-                'user' => $request->user(),
+                // avatar: the HRIS photo (AppHeader and UserInfo already show `avatar` when set).
+                'user' => $request->user()
+                    ? [...$request->user()->toArray(), 'avatar' => ProfileController::avatarUrl($request->user())]
+                    : null,
                 // UI hints only; every admin route is also authorized on the server.
                 'permissions' => fn () => $request->user()?->isSuperAdmin()
                     ? ['*']

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class HrisSyncTest extends TestCase
@@ -55,8 +56,40 @@ class HrisSyncTest extends TestCase
         $this->assertSame('REGISTRAR', $linked->employeeProfile->office);
         $this->assertSame(20, (int) $unlinked->fresh()->hris_employee_id);
         $this->assertDatabaseHas('activity_logs', ['action' => 'user.hris_synced', 'subject_id' => $linked->id]);
-        Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->hasHeader('Authorization', 'Bearer secret') && $r['per_page'] === 100);
+        Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->hasHeader('Authorization', 'Bearer secret') && $r['per_page'] === 25);
         Http::assertSentCount(2);
+    }
+
+    public function test_photos_are_saved_for_accounts_replaced_when_changed_and_served_only_to_their_owner()
+    {
+        Storage::fake('local');
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $user = $this->employee();
+        $user->update(['hris_employee_id' => 10]);
+
+        $image = $png;
+        Http::fake([self::LIST => function () use (&$image) {
+            // 11 has no account: its photo is not stored.
+            return Http::response(['data' => [$this->hris(10, ['image' => $image]), $this->hris(11, ['image' => $image])], 'meta' => ['last_page' => 1]]);
+        }]);
+        $this->artisan('hris:sync')->assertSuccessful();
+
+        $path = $user->fresh()->employeeProfile->photo_path;
+        $this->assertMatchesRegularExpression('#^hris-photos/10-[0-9a-f]{16}\.png$#', (string) $path);
+        Storage::disk('local')->assertExists($path);
+        $this->assertCount(1, Storage::disk('local')->allFiles('hris-photos'));
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertInertia(fn ($page) => $page->where('auth.user.avatar', route('profile.photo', ['v' => pathinfo($path, PATHINFO_FILENAME)])));
+        $this->get(route('profile.photo'))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->actingAs($this->employee())->get(route('profile.photo'))->assertNotFound();
+
+        // Removed in HRIS (or not a real image) => the file and the path go.
+        $image = 'data:image/png;base64,'.base64_encode('<svg onload=x>');
+        $this->artisan('hris:sync')->assertSuccessful();
+
+        $this->assertNull($user->fresh()->employeeProfile->photo_path);
+        Storage::disk('local')->assertMissing($path);
     }
 
     public function test_a_shared_email_never_links_an_account()

@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Integrations\Hris\HrisClient;
 use App\Models\Announcement;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class AnnouncementController extends Controller
 {
@@ -20,7 +24,39 @@ class AnnouncementController extends Controller
                 ->latest('published_at')
                 ->paginate(15)
                 ->through(fn (Announcement $a) => self::summary($a)),
+            // Deferred: a slow HRIS must not hold up the page. The page polls this prop every minute.
+            'hris' => Inertia::defer(fn () => self::fromHris($user)),
         ]);
+    }
+
+    /**
+     * Active HRIS announcements for all campuses plus the employee's own campus; [] when HRIS cannot be reached.
+     *
+     * @return list<array{id: int, title: string, details: ?string, campus: ?string, start: ?string, end: ?string, when: string}>
+     */
+    public static function fromHris(User $user): array
+    {
+        try {
+            $all = app(HrisClient::class)->announcements();
+        } catch (Throwable $e) {
+            Log::warning('HRIS announcements failed', ['error' => $e::class, 'message' => $e->getMessage()]);
+
+            return [];
+        }
+
+        $campus = mb_strtolower(trim((string) $user->employeeProfile?->campus));
+        $text = fn (mixed $v) => is_scalar($v) && trim((string) $v) !== '' ? (string) $v : null;
+
+        return array_values(array_map(fn (array $a) => [
+            'id' => (int) ($a['id'] ?? 0),
+            'title' => (string) ($a['title'] ?? ''),
+            'details' => $text($a['details'] ?? null),
+            'campus' => $text($a['campus'] ?? null),
+            'start' => $text($a['start'] ?? null),
+            'end' => $text($a['end'] ?? null),
+            'when' => (string) ($text($a['when'] ?? null) ?? ''),
+        ], array_filter($all, fn (array $a) => $text($a['campus'] ?? null) === null
+            || mb_strtolower(trim((string) $a['campus'])) === $campus)));
     }
 
     public function show(Request $request, Announcement $announcement): Response

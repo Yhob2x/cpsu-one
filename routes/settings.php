@@ -10,6 +10,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Read-only: profile data is maintained by administrators (accounts are never self-deleted).
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('settings/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Integrations\Hris\HrisClient;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /** Read-only: shows only what HRIS holds about the employee (docs/cpsu-hris-data.md, "Employee fields"). */
@@ -45,5 +48,26 @@ class ProfileController extends Controller
             'source' => $source,
             'status' => $request->session()->get('status'),
         ]);
+    }
+
+    /** The employee's own HRIS photo (saved by sign-in and hris:sync); only ever their own. */
+    public function photo(Request $request): StreamedResponse
+    {
+        $path = $request->user()->employeeProfile?->photo_path;
+        abort_unless($path !== null && Storage::disk('local')->exists($path), 404);
+
+        // The URL carries the photo's hash (avatarUrl), so a changed photo gets a new URL and this can be cached long.
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, max-age=2592000',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** For the top bar's avatar; null shows the initials. */
+    public static function avatarUrl(?User $user): ?string
+    {
+        $path = $user?->employeeProfile?->photo_path;
+
+        return $path === null ? null : route('profile.photo', ['v' => pathinfo($path, PATHINFO_FILENAME)]);
     }
 }

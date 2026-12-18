@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Integrations\Hris\HrisClient;
+use App\Integrations\Hris\HrisPhoto;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Console\Command;
@@ -49,6 +50,10 @@ class HrisSync extends Command
     {
         $counts = ['updated' => 0, 'deactivated' => 0, 'unchanged' => 0, 'no_account' => 0, 'invalid' => 0];
 
+        // Photos are kept only for people with an account (matched by HRIS id or email).
+        $linked = array_flip(User::whereNotNull('hris_employee_id')->pluck('hris_employee_id')->map(fn ($id) => (int) $id)->all());
+        $emails = array_flip(User::pluck('email')->map(fn ($e) => strtolower((string) $e))->all());
+
         // Fetch every page before saving anything: a failed page leaves the database untouched.
         $rows = [];
         foreach ($hris->employees() as $row) {
@@ -60,8 +65,21 @@ class HrisSync extends Command
                 'account_status' => ['required', 'in:Active,Suspended'],
                 'org_email' => ['nullable', 'string', 'max:255'],
             ]);
-            $v->fails() ? $counts['invalid']++ : $rows[] = $v->validated();
+            if ($v->fails()) {
+                $counts['invalid']++;
+
+                continue;
+            }
+            $data = $v->validated();
+            // The photo file is written now (content-addressed, so a rolled-back run leaves nothing wrong),
+            // so the image data is not held in memory for every employee.
+            $hasAccount = isset($linked[(int) $data['id']]) || isset($emails[strtolower(trim((string) ($data['org_email'] ?? '')))]);
+            $data['photo_path'] = $hasAccount ? HrisPhoto::save((int) $data['id'], $row['image'] ?? null, ! $this->option('dry-run')) : null;
+            $rows[] = $data;
         }
+        unset($row);
+
+        $replaced = [];
 
         // Some employees share an email; a shared email never links an account.
         $emailCounts = array_count_values(array_filter(array_map(
@@ -95,7 +113,10 @@ class HrisSync extends Command
 
                 // Display copy of what HRIS reports; nothing else in CPSU ONE depends on it.
                 $profile = $user->employeeProfile;
-                $profile?->fill(['campus' => $data['campus'] ?? null, 'office' => $data['office'] ?? null]);
+                $profile?->fill(['campus' => $data['campus'] ?? null, 'office' => $data['office'] ?? null, 'photo_path' => $data['photo_path']]);
+                if ($profile?->isDirty('photo_path')) {
+                    $replaced[] = $profile->getOriginal('photo_path');
+                }
 
                 if (! $user->isDirty() && ! $profile?->isDirty()) {
                     $counts['unchanged']++;
@@ -117,7 +138,12 @@ class HrisSync extends Command
             throw $e;
         }
 
-        $this->option('dry-run') ? DB::rollBack() : DB::commit();
+        if ($this->option('dry-run')) {
+            DB::rollBack();
+        } else {
+            DB::commit();
+            array_map(HrisPhoto::delete(...), $replaced);
+        }
 
         $this->table(array_keys($counts), [array_values($counts)]);
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeQrController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\SsoReportController;
@@ -46,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('announcements/{announcement}', [AnnouncementController::class, 'show'])->name('announcements.show');
 
     Route::get('help', HelpController::class)->name('help');
+    Route::get('my/qr', EmployeeQrController::class)->name('my.qr');
 
     // Messages: the employee's Microsoft Teams chats (Microsoft Graph, delegated).
     Route::controller(TeamsChatController::class)->prefix('chat')->name('chat.')->group(function () {

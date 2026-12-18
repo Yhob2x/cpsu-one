@@ -6,6 +6,7 @@ use Generator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -33,12 +34,25 @@ class HrisClient
         return (array) ($this->post('employees/'.$id, [])['data'] ?? []);
     }
 
+    /**
+     * Active HRIS announcements (visible, start <= now <= end) for every campus; `campus` null means all campuses.
+     * Cached a minute, so a change in HRIS shows within a minute and HRIS gets about one call a minute.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function announcements(): array
+    {
+        return Cache::remember('hris.announcements', 60, fn () => array_values(array_filter(
+            (array) ($this->post('announcements/list', [])['data'] ?? []), 'is_array')));
+    }
+
     /** @return Generator<int, mixed> */
     private function pages(string $path): Generator
     {
         $page = 1;
         do {
-            $body = $this->post($path, ['page' => $page, 'per_page' => 100]);
+            // 25 a page: records carry the photo as a data URI (some over 1 MB), so 100 a page can be very large.
+            $body = $this->post($path, ['page' => $page, 'per_page' => 25]);
             yield from (array) ($body['data'] ?? []);
         } while (++$page <= (int) ($body['meta']['last_page'] ?? 1));
     }

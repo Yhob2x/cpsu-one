@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Integrations\Hris\HrisPhoto;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\HrisEmployeeCheck;
@@ -108,10 +109,18 @@ class GoogleLoginController extends Controller
      */
     private function refreshUnits(User $user, array $hris): void
     {
+        $old = $user->employeeProfile?->photo_path;
+        $photo = HrisPhoto::save((int) $hris['id'], $hris['image'] ?? null);
+
         $user->employeeProfile()->updateOrCreate([], [
             'campus' => $hris['campus'] ?? null,
             'office' => $hris['office'] ?? null,
+            'photo_path' => $photo,
         ] + ($user->employeeProfile ? [] : ['employee_number' => 'HRIS-'.$hris['id']]));
+
+        if ($old !== $photo) {
+            HrisPhoto::delete($old);
+        }
     }
 
     /** @param  array<string, mixed>  $hris  the check-email data block */

@@ -7,7 +7,8 @@ import {
     QrCodeIcon as QrCode,
     UserIcon as User,
 } from 'dafyn/vue';
-import { toast } from 'vue-sonner';
+import { ref } from 'vue';
+import EmployeeQrDialog from '@/components/EmployeeQrDialog.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
@@ -29,8 +30,8 @@ const items = [
 const isActive = (item: (typeof items)[number]) =>
     item.active ? item.active() : isCurrentOrParentUrl(item.href);
 
-// shortcut: QR code is not built yet; this button only says so. Replace with a Link when its page exists.
-const openQr = () => toast.info('QR code is coming soon.');
+// The employee's QR (employee ID only), in a dialog over the current page.
+const qrOpen = ref(false);
 
 const itemClass =
     'group flex min-h-16 w-full flex-col items-center justify-end gap-1 pb-2.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset';
@@ -48,7 +49,8 @@ const itemClass =
                     <button
                         type="button"
                         :class="[itemClass, 'text-muted-foreground']"
-                        @click="openQr"
+                        aria-haspopup="dialog"
+                        @click="qrOpen = true"
                     >
                         <span
                             class="-mt-8 flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 shadow-black/10 ring-background transition active:scale-[0.96]"
@@ -84,5 +86,6 @@ const itemClass =
                 </li>
             </template>
         </ul>
+        <EmployeeQrDialog v-model:open="qrOpen" />
     </nav>
 </template>

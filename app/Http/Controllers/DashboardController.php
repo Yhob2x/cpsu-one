@@ -36,10 +36,8 @@ class DashboardController extends Controller
                 ->sortByDesc('is_favorite')->values(),
             'recent' => $user->recentSystems()->accessibleBy($user)->with('category')->limit(6)->get()
                 ->map(fn (UniversitySystem $s) => $s->toCard($favoriteIds)),
-            'announcements' => Announcement::visibleTo($user)
-                ->withExists(['readers as is_read' => fn ($q) => $q->whereKey($user->id)])
-                ->latest('published_at')->limit(5)->get()
-                ->map(fn (Announcement $a) => AnnouncementController::summary($a)),
+            // Updates on the dashboard come from HRIS (deferred; the page polls it every minute).
+            'hris' => Inertia::defer(fn () => AnnouncementController::fromHris($user)),
             // Deferred: a cold cache fetches cpsu.edu.ph, which must not hold up the first paint.
             'news' => Inertia::defer(fn () => app(CpsuNews::class)->featured()),
             'newsArchive' => CpsuNews::ARCHIVE,
