@@ -171,6 +171,7 @@ class TeamsChatTest extends TestCase
         $this->actingAs($user)->get('/chat/photo/'.self::PERSON)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->assertSame('JPEGBYTES', $this->actingAs($user)->get('/chat/photo/'.self::PERSON)->getContent());
         Http::assertSentCount(1); // the second view came from the cache
+        $this->assertSame(base64_encode('JPEGBYTES'), Cache::get('teams-photo:'.self::PERSON)); // text-safe for the database cache store
 
         $this->actingAs($user)->get('/chat/photo/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')->assertNotFound();
         $this->actingAs($user)->get('/chat/photo/not-a-guid')->assertNotFound();
