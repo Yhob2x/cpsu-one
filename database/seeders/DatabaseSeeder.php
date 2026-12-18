@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolesAndPermissionsSeeder::class);
+        // Real CPSU dates (FY 2026 calendar), so every environment gets them.
+        $this->call(CalendarSeeder::class);
 
         // Sample people and systems never reach staging/production.
         if (app()->environment('local', 'testing')) {

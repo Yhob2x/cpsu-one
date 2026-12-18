@@ -1,4 +1,5 @@
 import {
+    CalendarIcon as Calendar,
     MegaphoneIcon as Megaphone,
     ScrollIcon as ScrollText,
     SlidersIcon as Settings2,
@@ -30,6 +31,12 @@ export function useAdminNav() {
                 title: 'Announcements',
                 href: '/admin/announcements',
                 icon: Megaphone,
+                permission: 'announcements.manage',
+            },
+            {
+                title: 'Calendar',
+                href: '/admin/calendar',
+                icon: Calendar,
                 permission: 'announcements.manage',
             },
             {

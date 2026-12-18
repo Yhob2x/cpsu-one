@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Integrations\CpsuNews;
 use App\Models\Announcement;
+use App\Models\CalendarEvent;
 use App\Models\UniversitySystem;
 use App\Services\DailyVerse;
 use Illuminate\Http\Request;
@@ -41,6 +42,9 @@ class DashboardController extends Controller
             // Deferred: a cold cache fetches cpsu.edu.ph, which must not hold up the first paint.
             'news' => Inertia::defer(fn () => app(CpsuNews::class)->featured()),
             'newsArchive' => CpsuNews::ARCHIVE,
+            // Calendar of activities (Admin → Calendar): this year and the next, so December can page into January.
+            'calendar' => CalendarEvent::whereBetween('starts_on', [now()->startOfYear(), now()->addYear()->endOfYear()])
+                ->orderBy('starts_on')->orderBy('title')->get()->map(fn (CalendarEvent $e) => $e->toCalendar()),
             // Same verse for everyone today, from the local KJV (cached); null until cpsu:bible-import has run.
             'verse' => app(DailyVerse::class)->today(),
             'stats' => [

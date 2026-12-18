@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CalendarEvent;
+use Database\Seeders\CalendarSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class CalendarTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_fy_2026_calendar_is_seeded_once_with_its_monthly_dates()
+    {
+        $this->seed(CalendarSeeder::class);
+        $count = CalendarEvent::count();
+
+        $this->assertTrue($this->has('University Week, Foundation Day', '2026-09-28', '2026-10-02', 'event'));
+        $this->assertTrue($this->has('Bonifacio Day', '2026-11-30', null, 'holiday'));
+        // 1st Wednesday of January 2026; 5th working day of January (Jan 1 is a holiday): Jan 8.
+        $this->assertTrue($this->has('Admin Council', '2026-01-07'));
+        $this->assertTrue($this->has('DTR Submission', '2026-01-08'));
+        $this->assertSame(12, CalendarEvent::where('title', 'DTR Submission')->count());
+
+        // A second run (e.g. on deploy) leaves edited data alone.
+        CalendarEvent::where('title', 'Bonifacio Day')->update(['title' => 'Edited']);
+        $this->seed(CalendarSeeder::class);
+        $this->assertSame($count, CalendarEvent::count());
+        $this->assertDatabaseHas('calendar_events', ['title' => 'Edited']);
+    }
+
+    public function test_the_dashboard_shows_this_years_calendar()
+    {
+        Carbon::setTestNow('2026-12-18 10:00');
+        $christmas = CalendarEvent::create(['title' => 'Christmas Day', 'category' => 'holiday', 'starts_on' => '2026-12-25']);
+        CalendarEvent::create(['title' => 'Old', 'category' => 'event', 'starts_on' => '2025-12-25']);
+
+        $this->actingAs($this->employee())->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->has('calendar', 1)
+                ->where('calendar.0', ['id' => $christmas->id, 'title' => 'Christmas Day', 'category' => 'holiday', 'start' => '2026-12-25', 'end' => null]));
+    }
+
+    public function test_announcement_managers_edit_the_calendar_and_others_cannot()
+    {
+        $this->actingAs($this->employee(['employee', 'super-admin']))
+            ->post('/admin/calendar', ['title' => 'Planning', 'category' => 'event', 'starts_on' => '2026-03-02', 'ends_on' => '2026-03-04'])
+            ->assertRedirect('/admin/calendar?year=2026');
+        $event = CalendarEvent::firstWhere('title', 'Planning');
+
+        $this->put("/admin/calendar/{$event->id}", ['title' => 'Planning', 'category' => 'deadline', 'starts_on' => '2026-03-05', 'ends_on' => '2026-03-01'])
+            ->assertSessionHasErrors('ends_on');
+        $this->put("/admin/calendar/{$event->id}", ['title' => 'Planning day', 'category' => 'deadline', 'starts_on' => '2026-03-05', 'ends_on' => null])
+            ->assertRedirect();
+        $this->assertSame('deadline', $event->fresh()->category);
+        $this->assertNull($event->fresh()->ends_on);
+
+        $this->get('/admin/calendar?year=2026')->assertInertia(fn (Assert $page) => $page->component('admin/calendar/Index')->has('events', 1));
+
+        $this->delete("/admin/calendar/{$event->id}")->assertRedirect();
+        $this->assertDatabaseMissing('calendar_events', ['id' => $event->id]);
+
+        $this->actingAs($this->employee())->get('/admin/calendar')->assertForbidden();
+        $this->post('/admin/calendar', ['title' => 'x', 'category' => 'event', 'starts_on' => '2026-01-01'])->assertForbidden();
+    }
+
+    private function has(string $title, string $start, ?string $end = null, ?string $category = null): bool
+    {
+        return CalendarEvent::where('title', $title)->whereDate('starts_on', $start)
+            ->when($end, fn ($q) => $q->whereDate('ends_on', $end))
+            ->when($category, fn ($q) => $q->where('category', $category))
+            ->exists();
+    }
+}

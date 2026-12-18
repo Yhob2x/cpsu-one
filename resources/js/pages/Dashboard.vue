@@ -29,7 +29,9 @@ import EmployeeQrDialog from '@/components/EmployeeQrDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import HrisAnnouncementCard from '@/components/HrisAnnouncementCard.vue';
 import type { HrisAnnouncement } from '@/components/HrisAnnouncementCard.vue';
+import CalendarOfActivities from '@/components/CalendarOfActivities.vue';
 import NewsCarousel from '@/components/NewsCarousel.vue';
+import type { CalendarEntry } from '@/lib/calendarCategories';
 import ServiceShortcut from '@/components/ServiceShortcut.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -67,6 +69,8 @@ const props = defineProps<{
     /** Featured News from cpsu.edu.ph; deferred, so undefined on first paint. */
     news?: NewsItem[];
     newsArchive: string;
+    /** Calendar of activities, this year and the next. */
+    calendar: CalendarEntry[];
     /** Today's shared verse (Asia/Manila), from the local KJV; null until the Bible is imported. */
     verse: {
         text: string;
@@ -506,5 +510,8 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                 <NewsCarousel :items="news" />
             </section>
         </Deferred>
+
+        <!-- Calendar of activities (Admin → Calendar), below the news -->
+        <CalendarOfActivities :events="calendar" />
     </div>
 </template>
