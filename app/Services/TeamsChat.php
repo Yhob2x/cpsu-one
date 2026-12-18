@@ -21,6 +21,9 @@ class TeamsChat
 {
     private const GRAPH = 'https://graph.microsoft.com/v1.0';
 
+    /** The chat menu's actions (Graph endpoints); each changes the chat for this employee only, as in Teams. */
+    public const ACTIONS = ['read' => 'markChatReadForUser', 'unread' => 'markChatUnreadForUser', 'hide' => 'hideForUser'];
+
     // Files.ReadWrite: attachments are uploaded to the sender's OneDrive, as Teams itself does.
     // User.ReadBasic.All: colleagues' profile photos.
     private const SCOPES = 'offline_access User.Read User.ReadBasic.All Chat.ReadWrite Files.ReadWrite';
@@ -117,6 +120,7 @@ class TeamsChat
         ]);
 
         // Graph JSON is untyped: every field is read as a string here, once.
+        // Hidden chats are left out; Teams unhides one when a new message arrives.
         return array_map(function (array $c) use ($me) {
             $others = array_filter((array) ($c['members'] ?? []), fn ($m) => is_array($m) && ($m['userId'] ?? null) !== $me);
             $names = implode(', ', array_filter(array_map(fn (array $m) => (string) ($m['displayName'] ?? ''), $others)));
@@ -139,7 +143,7 @@ class TeamsChat
                 'unread' => $at && ! $mine && ($readAt === '' || strtotime($at) > strtotime($readAt)),
                 'url' => str_starts_with($url, 'https://teams.microsoft.com/') ? $url : null,
             ];
-        }, $chats);
+        }, array_values(array_filter($chats, fn (array $c) => empty($c['viewpoint']['isHidden']))));
     }
 
     /**
@@ -245,8 +249,14 @@ class TeamsChat
     /** Opening a chat here counts as reading it, in Teams too. */
     public function markRead(User $user, string $chatId): void
     {
+        $this->act($user, $chatId, 'read');
+    }
+
+    /** @param  key-of<self::ACTIONS>  $action */
+    public function act(User $user, string $chatId, string $action): void
+    {
         Http::withToken($this->accessToken($user))->acceptJson()->timeout(10)
-            ->post(self::GRAPH.'/chats/'.rawurlencode($chatId).'/markChatReadForUser', ['user' => [
+            ->post(self::GRAPH.'/chats/'.rawurlencode($chatId).'/'.self::ACTIONS[$action], ['user' => [
                 'id' => $user->microsoft_token['ms_user_id'] ?? null,
                 'tenantId' => config('services.microsoft.tenant_id'),
             ]])->throw();

@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -89,6 +90,23 @@ class TeamsChatController extends Controller
             return response()->json(['message' => $denied
                 ? 'Files could not be shared. Disconnect Teams, connect again and accept the new permissions.'
                 : 'Your message was not sent. Try again.'], 502);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** The chat menu: mark read or unread, or hide (for this employee only, as in Teams). */
+    public function action(Request $request, string $chat): JsonResponse
+    {
+        abort_unless(TeamsChat::enabled() && TeamsChat::validChatId($chat) && $request->user()->microsoft_token !== null, 404);
+        $action = $request->validate(['action' => ['required', Rule::in(array_keys(TeamsChat::ACTIONS))]])['action'];
+
+        try {
+            $this->teams->act($request->user(), $chat, $action);
+        } catch (RequestException|ConnectionException|RuntimeException $e) {
+            report($e);
+
+            return response()->json(['message' => 'Teams could not be reached. Try again.'], 502);
         }
 
         return response()->json(['ok' => true]);

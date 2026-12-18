@@ -37,7 +37,7 @@ const toggleFavorite = () =>
 <template>
     <!-- The whole card opens the system: the name's link is stretched over it (one link, one name for screen readers). -->
     <article
-        class="group relative flex flex-col gap-3 rounded-2xl bg-muted/60 p-2 transition-[background-color,scale] duration-150 focus-within:ring-2 focus-within:ring-ring"
+        class="group relative flex min-w-0 flex-col gap-2 rounded-2xl bg-muted/60 p-1.5 transition-[background-color,scale] duration-150 focus-within:ring-2 focus-within:ring-ring sm:gap-3 sm:p-2"
         :class="
             link.href
                 ? 'hover:bg-muted has-[a:active]:scale-[0.98]'
@@ -58,7 +58,7 @@ const toggleFavorite = () =>
             >
                 <component
                     :is="systemIcon(system.icon)"
-                    class="size-10 opacity-80"
+                    class="size-7 opacity-80 sm:size-10"
                     variant="duo"
                 />
             </div>
@@ -86,13 +86,14 @@ const toggleFavorite = () =>
             <StatusBadge
                 v-if="system.status !== 'active'"
                 :status="system.status"
-                class="pointer-events-none absolute top-2 left-2"
+                class="pointer-events-none absolute top-1.5 left-1.5 sm:top-2 sm:left-2"
             />
         </div>
 
-        <div class="flex items-center gap-3 px-2 pb-1.5">
+        <div class="flex items-center gap-1 pl-1.5 sm:gap-3 sm:px-2 sm:pb-1.5">
+            <!-- Phones show two cards per row: no room for the icon, and the preview already shows it. -->
             <div
-                class="flex size-9 shrink-0 items-center justify-center rounded-lg"
+                class="hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex"
                 :class="categoryTint(system.category)"
             >
                 <component
@@ -105,7 +106,7 @@ const toggleFavorite = () =>
 
             <div class="min-w-0 flex-1">
                 <h3
-                    class="flex items-center gap-1 text-base leading-snug font-semibold"
+                    class="flex items-center gap-1 text-sm leading-snug font-semibold sm:text-base"
                 >
                     <component
                         :is="link.inApp ? Link : 'a'"
@@ -136,7 +137,7 @@ const toggleFavorite = () =>
             <!-- Above the stretched link, so it toggles the favorite instead of opening the system. -->
             <button
                 type="button"
-                class="relative z-10 -mr-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] disabled:opacity-60 pointer-coarse:size-12"
+                class="relative z-10 -mr-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] disabled:opacity-60 sm:pointer-coarse:size-12"
                 :disabled="saving"
                 :aria-pressed="system.is_favorite"
                 :aria-label="

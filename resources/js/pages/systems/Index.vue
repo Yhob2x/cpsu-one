@@ -128,7 +128,7 @@ const chip = (active: boolean) =>
 
         <div
             v-if="systems.length"
-            class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
         >
             <ApplicationCard v-for="s in systems" :key="s.id" :system="s" />
         </div>

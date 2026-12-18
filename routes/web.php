@@ -56,6 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('people', 'people')->middleware('throttle:60,1')->name('people');
         Route::post('start', 'start')->middleware('throttle:30,1')->name('start');
         Route::post('{chat}/messages', 'send')->middleware('throttle:30,1')->name('send');
+        Route::post('{chat}/action', 'action')->middleware('throttle:60,1')->name('action');
         Route::get('connect', 'redirect')->name('connect');
         Route::get('connect/callback', 'callback')->name('callback');
         Route::delete('connect', 'disconnect')->name('disconnect');

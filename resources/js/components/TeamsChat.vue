@@ -5,9 +5,14 @@ import {
     ChatsIcon as Chats,
     CloseIcon as Close,
     ExternalLinkIcon as ExternalLink,
+    EyeOffIcon as EyeOff,
     FaceHappyIcon as FaceHappy,
     FileIcon,
     ImageIcon,
+    LinkIcon,
+    MailIcon as Mail,
+    MailOpenIcon as MailOpen,
+    MenuDotsIcon as MenuDots,
     PaperclipIcon as Paperclip,
     PaperPlaneIcon as PaperPlane,
     SearchIcon as Search,
@@ -33,10 +38,13 @@ import {
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { getInitials } from '@/composables/useInitials';
+import { toast } from 'vue-sonner';
 
 type Chat = {
     id: string;
@@ -192,6 +200,37 @@ const disconnect = async () => {
     selected.value = null;
 };
 
+// --- Chat menu (⋯), like Teams. Shown at once; undone if Teams refuses. ---
+const chatAction = async (c: Chat, action: 'read' | 'unread' | 'hide') => {
+    const before = { unread: c.unread, list: chats.value };
+    error.value = null;
+    if (action === 'hide')
+        chats.value = chats.value.filter((x) => x.id !== c.id);
+    else c.unread = action === 'unread';
+    // An open chat counts as read, and a hidden one is gone: leave it.
+    if (action !== 'read' && selected.value === c.id) back();
+    try {
+        const res = await api(`/chat/${encodeURIComponent(c.id)}/action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action }),
+        });
+        if (!res.ok) throw new Error();
+    } catch {
+        c.unread = before.unread;
+        chats.value = before.list;
+        error.value = 'Teams could not be reached. Try again.';
+    }
+};
+const copyLink = async (url: string) => {
+    try {
+        await navigator.clipboard.writeText(url);
+        toast.success('Link copied');
+    } catch {
+        toast.error('The link could not be copied.');
+    }
+};
+
 // --- Unread ---
 const isUnread = (c: Chat) => c.unread && c.id !== selected.value;
 const unreadCount = computed(() => chats.value.filter(isUnread).length);
@@ -257,7 +296,8 @@ const startWith = async (p: Person) => {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.chat) {
-            error.value = data.message ?? 'The chat could not be opened. Try again.';
+            error.value =
+                data.message ?? 'The chat could not be opened. Try again.';
             return;
         }
         let chat = chats.value.find((c) => c.id === data.chat);
@@ -605,7 +645,11 @@ const softBg = computed(() =>
                             ]"
                         />
                     </label>
-                    <div class="flex gap-2" role="group" aria-label="Filter chats">
+                    <div
+                        class="flex gap-2"
+                        role="group"
+                        aria-label="Filter chats"
+                    >
                         <button
                             v-for="f in [
                                 { label: 'All', on: false },
@@ -644,13 +688,15 @@ const softBg = computed(() =>
                     <span class="sr-only">Loading chats</span>
                 </div>
                 <ul
-                    v-else-if="shown.length || newPeople.length || searchingPeople"
+                    v-else-if="
+                        shown.length || newPeople.length || searchingPeople
+                    "
                     class="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
                 >
-                    <li v-for="c in shown" :key="c.id">
+                    <li v-for="c in shown" :key="c.id" class="group relative">
                         <button
                             type="button"
-                            class="flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-muted active:bg-muted"
+                            class="flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-muted active:bg-muted pointer-coarse:pr-12"
                             :class="[
                                 focusRing,
                                 c.id === selected
@@ -690,8 +736,9 @@ const softBg = computed(() =>
                                         "
                                         >{{ c.title }}</span
                                     >
+                                    <!-- Mouse: the ⋯ button takes the time's place on hover, as in Teams. -->
                                     <span
-                                        class="shrink-0 text-xs"
+                                        class="shrink-0 text-xs pointer-fine:group-focus-within:opacity-0 pointer-fine:group-hover:opacity-0"
                                         :class="
                                             isUnread(c)
                                                 ? 'font-semibold text-primary'
@@ -726,6 +773,67 @@ const softBg = computed(() =>
                                 </span>
                             </span>
                         </button>
+
+                        <!-- Outside the row button (a button cannot hold another); always shown on touch screens. -->
+                        <DropdownMenu>
+                            <DropdownMenuTrigger as-child>
+                                <button
+                                    type="button"
+                                    class="absolute top-1/2 right-2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-background hover:text-foreground data-[state=open]:bg-background data-[state=open]:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100"
+                                    :class="focusRing"
+                                    :aria-label="`More options for ${c.title}`"
+                                >
+                                    <MenuDots
+                                        class="size-5"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" class="w-56">
+                                <DropdownMenuItem v-if="c.url" as-child>
+                                    <a
+                                        :href="c.url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <ExternalLink aria-hidden="true" />
+                                        Open in Teams
+                                        <span class="sr-only"
+                                            >(opens in a new tab)</span
+                                        >
+                                    </a>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    v-if="c.unread"
+                                    @select="chatAction(c, 'read')"
+                                >
+                                    <MailOpen aria-hidden="true" />
+                                    Mark as read
+                                </DropdownMenuItem>
+                                <!-- Not when the last message is the employee's own: the list could not show it as unread. -->
+                                <DropdownMenuItem
+                                    v-else-if="c.preview && !c.mine"
+                                    @select="chatAction(c, 'unread')"
+                                >
+                                    <Mail aria-hidden="true" />
+                                    Mark as unread
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    v-if="c.url"
+                                    @select="copyLink(c.url)"
+                                >
+                                    <LinkIcon aria-hidden="true" />
+                                    Copy link
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    @select="chatAction(c, 'hide')"
+                                >
+                                    <EyeOff aria-hidden="true" />
+                                    Hide
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </li>
                     <template v-if="search.trim().length >= 2">
                         <li
@@ -781,11 +889,11 @@ const softBg = computed(() =>
                     </template>
                     <li
                         v-if="
-                        panel &&
-                        !search.trim() &&
-                        !unreadOnly &&
-                        chats.length > RECENT
-                    "
+                            panel &&
+                            !search.trim() &&
+                            !unreadOnly &&
+                            chats.length > RECENT
+                        "
                         class="px-1 pt-1"
                     >
                         <button
@@ -954,7 +1062,7 @@ const softBg = computed(() =>
                                 >
                                 <p
                                     v-if="m.text"
-                                    class="max-w-full rounded-3xl px-4 py-2 text-sm leading-relaxed whitespace-pre-line wrap-anywhere"
+                                    class="max-w-full rounded-3xl px-4 py-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-line"
                                     :class="[
                                         m.mine
                                             ? 'bg-primary text-primary-foreground'

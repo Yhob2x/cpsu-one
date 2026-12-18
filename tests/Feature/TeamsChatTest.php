@@ -150,6 +150,29 @@ class TeamsChatTest extends TestCase
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/markChatReadForUser') && $r['user']['id'] === 'me-id');
     }
 
+    public function test_chat_menu_marks_unread_or_hides_and_hidden_chats_are_left_out()
+    {
+        Http::fake([
+            'graph.microsoft.com/v1.0/me/chats*' => Http::response(['value' => [
+                ['id' => '19:a@thread.v2', 'chatType' => 'group', 'topic' => 'Shown', 'members' => []],
+                ['id' => '19:b@thread.v2', 'chatType' => 'group', 'topic' => 'Hidden', 'members' => [], 'viewpoint' => ['isHidden' => true]],
+            ]]),
+            'graph.microsoft.com/*' => Http::response(null, 204),
+        ]);
+        $user = $this->connectedUser();
+
+        $this->actingAs($user)->postJson('/chat/'.urlencode(self::CHAT).'/action', ['action' => 'unread'])->assertOk();
+        $this->actingAs($user)->postJson('/chat/'.urlencode(self::CHAT).'/action', ['action' => 'hide'])->assertOk();
+        $this->actingAs($user)->postJson('/chat/'.urlencode(self::CHAT).'/action', ['action' => 'delete'])->assertUnprocessable();
+        $this->actingAs(User::factory()->create())->postJson('/chat/'.urlencode(self::CHAT).'/action', ['action' => 'hide'])->assertNotFound();
+
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/markChatUnreadForUser') && $r['user']['id'] === 'me-id');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/hideForUser'));
+
+        $this->actingAs($user)->getJson($this->feed('parts=chats'))
+            ->assertJsonCount(1, 'chats')->assertJsonPath('chats.0.title', 'Shown');
+    }
+
     public function test_polling_does_not_mark_a_chat_read()
     {
         Http::fake(['graph.microsoft.com/*' => Http::response(['value' => []])]);
