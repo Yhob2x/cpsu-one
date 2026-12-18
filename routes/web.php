@@ -52,6 +52,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('feed', 'feed')->middleware('throttle:60,1')->name('feed');
         Route::get('photo/{person}', 'photo')->middleware('throttle:300,1')->name('photo');
+        Route::get('image', 'image')->middleware('throttle:300,1')->name('image');
+        Route::get('people', 'people')->middleware('throttle:60,1')->name('people');
+        Route::post('start', 'start')->middleware('throttle:30,1')->name('start');
         Route::post('{chat}/messages', 'send')->middleware('throttle:30,1')->name('send');
         Route::get('connect', 'redirect')->name('connect');
         Route::get('connect/callback', 'callback')->name('callback');

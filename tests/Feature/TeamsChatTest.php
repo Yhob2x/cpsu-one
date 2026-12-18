@@ -272,4 +272,67 @@ class TeamsChatTest extends TestCase
 
         $this->assertNull($user->fresh()->microsoft_token);
     }
+
+    public function test_people_searches_the_cpsu_directory_without_listing_the_employee()
+    {
+        Http::fake(['graph.microsoft.com/v1.0/users*' => Http::response(['value' => [
+            ['id' => 'me-id', 'displayName' => 'Me Myself', 'mail' => 'me@cpsu.test'],
+            ['id' => self::PERSON, 'displayName' => 'Ana Juarez', 'mail' => 'ajuarez@cpsu.test'],
+        ]])]);
+
+        $this->actingAs($this->connectedUser())->getJson('/chat/people?q=jua"rez')
+            ->assertOk()->assertExactJson(['people' => [['id' => self::PERSON, 'name' => 'Ana Juarez', 'email' => 'ajuarez@cpsu.test']]]);
+
+        Http::assertSent(fn ($r) => $r->hasHeader('ConsistencyLevel', 'eventual')
+            && $r->data()['$search'] === '"displayName:juarez" OR "mail:juarez"');
+    }
+
+    public function test_start_opens_the_one_on_one_chat_with_a_colleague()
+    {
+        Http::fake(['graph.microsoft.com/v1.0/chats' => Http::response(['id' => self::CHAT], 201)]);
+
+        $this->actingAs($this->connectedUser())->postJson('/chat/start', ['person' => self::PERSON])
+            ->assertOk()->assertExactJson(['chat' => self::CHAT]);
+
+        Http::assertSent(fn ($r) => $r['chatType'] === 'oneOnOne'
+            && $r['members'][1]['user@odata.bind'] === "https://graph.microsoft.com/v1.0/users('".self::PERSON."')");
+    }
+
+    public function test_pasted_pictures_are_listed_and_served_through_cpsu_one()
+    {
+        $hosted = 'https://graph.microsoft.com/v1.0/chats/'.self::CHAT.'/messages/1700000000000/hostedContents/aWQ9eF8w+/$value';
+        Http::fake([
+            'graph.microsoft.com/v1.0/chats/*/messages/1700000000000/hostedContents/*' => Http::response('PNGBYTES', 200, ['Content-Type' => 'image/png']),
+            'graph.microsoft.com/v1.0/chats/*/messages*' => Http::response(['value' => [[
+                'id' => '1700000000000', 'messageType' => 'message', 'createdDateTime' => '2026-12-18T03:00:00Z',
+                'from' => ['user' => ['id' => self::PERSON, 'displayName' => 'Ana']],
+                'body' => ['content' => '<p><img src="'.$hosted.'"></p>'],
+            ]]]),
+        ]);
+        $user = $this->connectedUser();
+
+        $this->actingAs($user)->getJson($this->feed('parts=messages&chat='.urlencode(self::CHAT)))
+            ->assertJsonPath('messages.0.images', ['aWQ9eF8w+']);
+
+        $this->get('/chat/image?'.http_build_query(['chat' => self::CHAT, 'message' => '1700000000000', 'content' => 'aWQ9eF8w+']))
+            ->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_chat_images_refuse_bad_ids_and_non_raster_content()
+    {
+        Http::fake(['graph.microsoft.com/*' => Http::response('<svg onload="x()"/>', 200, ['Content-Type' => 'image/svg+xml'])]);
+        $this->actingAs($this->connectedUser());
+
+        $this->get('/chat/image?'.http_build_query(['chat' => self::CHAT, 'message' => '../me', 'content' => 'a']))->assertNotFound();
+        $this->get('/chat/image?'.http_build_query(['chat' => self::CHAT, 'message' => '1', 'content' => 'a']))->assertNotFound();
+    }
+
+    public function test_start_refuses_anything_but_a_microsoft_user_id()
+    {
+        Http::fake();
+
+        $this->actingAs($this->connectedUser())->postJson('/chat/start', ['person' => '../me/drive'])->assertStatus(422);
+
+        Http::assertNothingSent();
+    }
 }

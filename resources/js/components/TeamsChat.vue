@@ -25,6 +25,12 @@ import {
 import EmptyState from '@/components/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
@@ -54,8 +60,8 @@ type Message = {
     text: string;
     at: string;
     files: { name: string; url: string }[];
-    /** Has a pasted picture, which only Teams can show. */
-    image: boolean;
+    /** Ids of pictures pasted into the message (Graph hosted contents). */
+    images: string[];
 };
 type Feed = {
     enabled: boolean;
@@ -89,8 +95,12 @@ const error = ref<string | null>(null);
 const loaded = ref(false);
 const loadingMessages = ref(false);
 
-const current = computed(() =>
-    chats.value.find((c) => c.id === selected.value),
+// A chat just started from the directory, kept for the header while Teams does not list it yet.
+const started = ref<Chat | null>(null);
+const current = computed(
+    () =>
+        chats.value.find((c) => c.id === selected.value) ??
+        (started.value?.id === selected.value ? started.value : undefined),
 );
 
 // --- Server calls (JSON; Laravel reads the XSRF-TOKEN cookie as the CSRF token) ---
@@ -191,18 +201,107 @@ watch(unreadCount, (n) => emit('unread', n), { immediate: true });
 const RECENT = 5;
 const search = ref('');
 const showAll = ref(false);
+const unreadOnly = ref(false);
 const shown = computed(() => {
     const q = search.value.trim().toLowerCase();
-    if (q) return chats.value.filter((c) => c.title.toLowerCase().includes(q));
+    const list = unreadOnly.value ? chats.value.filter(isUnread) : chats.value;
+    if (q) return list.filter((c) => c.title.toLowerCase().includes(q));
+    if (unreadOnly.value) return list;
     return panel.value && !showAll.value
         ? chats.value.slice(0, RECENT)
         : chats.value;
 });
 
+// --- CPSU directory: searching also finds personnel with no chat yet; picking one opens (or creates) the 1:1 chat ---
+type Person = { id: string; name: string; email: string | null };
+const people = ref<Person[]>([]);
+const searchingPeople = ref(false);
+let peopleTimer: number | undefined;
+let peopleQuery = '';
+watch(search, (value) => {
+    const q = value.trim();
+    window.clearTimeout(peopleTimer);
+    peopleQuery = q;
+    if (q.length < 2) {
+        people.value = [];
+        searchingPeople.value = false;
+        return;
+    }
+    searchingPeople.value = true;
+    peopleTimer = window.setTimeout(async () => {
+        try {
+            const res = await api(`/chat/people?${new URLSearchParams({ q })}`);
+            const data = await res.json().catch(() => ({}));
+            if (q === peopleQuery) people.value = data.people ?? [];
+        } catch {
+            if (q === peopleQuery) people.value = [];
+        } finally {
+            if (q === peopleQuery) searchingPeople.value = false;
+        }
+    }, 300);
+});
+// People who already have a 1:1 chat in the results are not listed twice.
+const newPeople = computed(() => {
+    const inList = new Set(shown.value.map((c) => c.person));
+    return people.value.filter((p) => !inList.has(p.id));
+});
+const starting = ref<string | null>(null);
+const startWith = async (p: Person) => {
+    starting.value = p.id;
+    error.value = null;
+    try {
+        const res = await api('/chat/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ person: p.id }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.chat) {
+            error.value = data.message ?? 'The chat could not be opened. Try again.';
+            return;
+        }
+        let chat = chats.value.find((c) => c.id === data.chat);
+        if (!chat) {
+            // A new chat has no messages, so Teams may not list it yet: show it until it does.
+            chat = started.value = {
+                id: data.chat,
+                title: p.name,
+                group: false,
+                person: p.id,
+                preview: null,
+                mine: false,
+                at: null,
+                unread: false,
+                url: null,
+            };
+            chats.value.unshift(chat);
+        }
+        search.value = '';
+        open(chat);
+    } catch {
+        error.value = 'The chat could not be opened. Check your connection.';
+    } finally {
+        starting.value = null;
+    }
+};
+
 // --- Profile photos: served by CPSU ONE (/chat/photo/{id}); initials show until one loads, or when there is none ---
 const noPhoto = reactive(new Set<string>());
 const photoUrl = (id: string | null) =>
     id && !noPhoto.has(id) ? `/chat/photo/${id}` : null;
+
+// --- Pasted pictures: loaded through CPSU ONE (/chat/image); one that fails shows "open in Teams" instead ---
+const imageUrl = (messageId: string, content: string) =>
+    `/chat/image?${new URLSearchParams({ chat: selected.value ?? '', message: messageId, content })}`;
+const brokenImages = reactive(new Set<string>());
+// The picture open in the in-app viewer.
+const viewing = ref<{ src: string; alt: string } | null>(null);
+// A picture that loads at the bottom pushes the thread up: follow it, unless the reader scrolled up.
+const onImageLoad = (e: Event) => {
+    const t = thread.value;
+    const h = (e.target as HTMLImageElement).offsetHeight;
+    if (t && t.scrollHeight - t.scrollTop - t.clientHeight < h + 80) toBottom();
+};
 
 // --- Composer ---
 // Same limits as the server (TeamsChatController::send), checked here so nothing large is uploaded in vain.
@@ -506,6 +605,27 @@ const softBg = computed(() =>
                             ]"
                         />
                     </label>
+                    <div class="flex gap-2" role="group" aria-label="Filter chats">
+                        <button
+                            v-for="f in [
+                                { label: 'All', on: false },
+                                { label: 'Unread', on: true },
+                            ]"
+                            :key="f.label"
+                            type="button"
+                            class="min-h-8 rounded-full px-3 text-sm font-medium transition-colors"
+                            :class="[
+                                focusRing,
+                                unreadOnly === f.on
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-muted text-muted-foreground hover:text-foreground',
+                            ]"
+                            :aria-pressed="unreadOnly === f.on"
+                            @click="unreadOnly = f.on"
+                        >
+                            {{ f.label }}
+                        </button>
+                    </div>
                 </div>
 
                 <p
@@ -524,7 +644,7 @@ const softBg = computed(() =>
                     <span class="sr-only">Loading chats</span>
                 </div>
                 <ul
-                    v-else-if="shown.length"
+                    v-else-if="shown.length || newPeople.length || searchingPeople"
                     class="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
                 >
                     <li v-for="c in shown" :key="c.id">
@@ -607,8 +727,65 @@ const softBg = computed(() =>
                             </span>
                         </button>
                     </li>
+                    <template v-if="search.trim().length >= 2">
+                        <li
+                            class="flex items-center gap-2 px-2 pt-3 pb-1 text-xs font-semibold text-muted-foreground"
+                        >
+                            People in CPSU
+                            <Spinner v-if="searchingPeople" class="size-3.5" />
+                        </li>
+                        <li v-for="p in newPeople" :key="p.id">
+                            <button
+                                type="button"
+                                class="flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-muted active:bg-muted disabled:opacity-60"
+                                :class="focusRing"
+                                :disabled="starting !== null"
+                                @click="startWith(p)"
+                            >
+                                <span
+                                    class="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-sm font-semibold text-primary"
+                                    aria-hidden="true"
+                                >
+                                    {{ getInitials(p.name) }}
+                                    <img
+                                        v-if="photoUrl(p.id)"
+                                        :src="photoUrl(p.id)!"
+                                        alt=""
+                                        loading="lazy"
+                                        class="absolute inset-0 size-full object-cover"
+                                        @error="noPhoto.add(p.id)"
+                                    />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span
+                                        class="block truncate text-sm font-medium"
+                                        >{{ p.name }}</span
+                                    >
+                                    <span
+                                        class="block truncate text-xs text-muted-foreground"
+                                        >{{ p.email ?? 'Start a chat' }}</span
+                                    >
+                                </span>
+                                <Spinner
+                                    v-if="starting === p.id"
+                                    class="size-4 text-muted-foreground"
+                                />
+                            </button>
+                        </li>
+                        <li
+                            v-if="!searchingPeople && !newPeople.length"
+                            class="px-2 py-2 text-xs text-muted-foreground"
+                        >
+                            No one else in CPSU matches “{{ search.trim() }}”.
+                        </li>
+                    </template>
                     <li
-                        v-if="panel && !search.trim() && chats.length > RECENT"
+                        v-if="
+                        panel &&
+                        !search.trim() &&
+                        !unreadOnly &&
+                        chats.length > RECENT
+                    "
                         class="px-1 pt-1"
                     >
                         <button
@@ -629,11 +806,19 @@ const softBg = computed(() =>
                 <div v-else class="flex-1 px-4">
                     <EmptyState
                         :icon="search ? Search : Chats"
-                        :title="search ? 'No matching chats' : 'No chats yet'"
+                        :title="
+                            search
+                                ? 'No matching chats'
+                                : unreadOnly
+                                  ? 'All caught up'
+                                  : 'No chats yet'
+                        "
                         :description="
                             search
                                 ? `No chat name contains “${search}”.`
-                                : 'Start a chat in Teams and it will appear here.'
+                                : unreadOnly
+                                  ? 'You have no unread chats.'
+                                  : 'Start a chat in Teams and it will appear here.'
                         "
                     />
                 </div>
@@ -708,7 +893,7 @@ const softBg = computed(() =>
 
                 <ol
                     ref="thread"
-                    class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4"
+                    class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 py-4"
                     :class="{ 'md:px-6': !panel }"
                     aria-live="polite"
                 >
@@ -769,7 +954,7 @@ const softBg = computed(() =>
                                 >
                                 <p
                                     v-if="m.text"
-                                    class="rounded-3xl px-4 py-2 text-sm leading-relaxed break-words whitespace-pre-line"
+                                    class="max-w-full rounded-3xl px-4 py-2 text-sm leading-relaxed whitespace-pre-line wrap-anywhere"
                                     :class="[
                                         m.mine
                                             ? 'bg-primary text-primary-foreground'
@@ -828,16 +1013,40 @@ const softBg = computed(() =>
                                         aria-hidden="true"
                                     />
                                 </a>
-                                <span
-                                    v-if="m.image"
-                                    class="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground"
-                                >
-                                    <ImageIcon
-                                        class="size-4"
-                                        aria-hidden="true"
-                                    />
-                                    Picture (shown in the Teams app)
-                                </span>
+                                <template v-for="img in m.images" :key="img">
+                                    <button
+                                        v-if="!brokenImages.has(img)"
+                                        type="button"
+                                        class="mt-1 block max-w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border bg-muted"
+                                        :class="focusRing"
+                                        :aria-label="`View picture from ${m.mine ? 'you' : m.from}`"
+                                        @click="
+                                            viewing = {
+                                                src: imageUrl(m.id, img),
+                                                alt: `Picture from ${m.mine ? 'you' : m.from}`,
+                                            }
+                                        "
+                                    >
+                                        <img
+                                            :src="imageUrl(m.id, img)"
+                                            :alt="`Picture from ${m.mine ? 'you' : m.from}`"
+                                            loading="lazy"
+                                            class="block max-h-72 max-w-full object-contain"
+                                            @load="onImageLoad"
+                                            @error="brokenImages.add(img)"
+                                        />
+                                    </button>
+                                    <span
+                                        v-else
+                                        class="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground"
+                                    >
+                                        <ImageIcon
+                                            class="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Picture (shown in the Teams app)
+                                    </span>
+                                </template>
                                 <span
                                     v-if="m.last"
                                     class="mt-1 px-3 text-2xs text-muted-foreground"
@@ -1031,5 +1240,31 @@ const softBg = computed(() =>
                 />
             </div>
         </div>
+
+        <!-- In-app picture viewer -->
+        <Dialog
+            :open="viewing !== null"
+            @update:open="(on: boolean) => !on && (viewing = null)"
+        >
+            <DialogContent
+                :show-close-button="false"
+                class="flex max-h-[95dvh] w-auto max-w-[95vw] items-center justify-center border-0 bg-transparent p-0 shadow-none sm:max-w-[95vw]"
+            >
+                <DialogTitle class="sr-only">{{ viewing?.alt }}</DialogTitle>
+                <img
+                    v-if="viewing"
+                    :src="viewing.src"
+                    :alt="viewing.alt"
+                    class="max-h-[90dvh] max-w-[95vw] rounded-xl object-contain"
+                />
+                <DialogClose
+                    class="absolute -top-2 -right-2 flex size-10 items-center justify-center rounded-full bg-background text-foreground shadow-md hover:bg-muted"
+                    :class="focusRing"
+                    aria-label="Close picture"
+                >
+                    <Close class="size-5" aria-hidden="true" />
+                </DialogClose>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

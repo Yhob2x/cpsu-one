@@ -94,6 +94,62 @@ class TeamsChatController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** ?q= : CPSU personnel in the Teams directory, to start a chat with someone not yet in the list. */
+    public function people(Request $request): JsonResponse
+    {
+        abort_unless(TeamsChat::enabled() && $request->user()->microsoft_token !== null, 404);
+        $q = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']])['q'];
+
+        try {
+            return response()->json(['people' => $this->teams->people($request->user(), $q)]);
+        } catch (RequestException|ConnectionException|RuntimeException $e) {
+            report($e);
+
+            return response()->json(['people' => [], 'message' => 'The CPSU directory could not be searched. Try again.'], 502);
+        }
+    }
+
+    /** Open (or create) the 1:1 chat with a colleague; returns its id. */
+    public function start(Request $request): JsonResponse
+    {
+        abort_unless(TeamsChat::enabled(), 404);
+        $person = $request->validate(['person' => ['required', 'string']])['person'];
+        abort_unless(TeamsChat::validUserId($person), 422);
+
+        try {
+            $chat = $this->teams->startChat($request->user(), $person);
+        } catch (RequestException|ConnectionException|RuntimeException $e) {
+            report($e);
+
+            return response()->json(['message' => 'The chat could not be opened. Try again.'], 502);
+        }
+        abort_unless(TeamsChat::validChatId($chat), 502);
+
+        return response()->json(['chat' => $chat]);
+    }
+
+    /** ?chat= &message= &content= : a picture pasted into a chat message, fetched as the employee. */
+    public function image(Request $request): SymfonyResponse
+    {
+        $chat = (string) $request->query('chat');
+        $message = (string) $request->query('message');
+        $content = (string) $request->query('content');
+        abort_unless(TeamsChat::enabled() && $request->user()->microsoft_token !== null
+            && TeamsChat::validChatId($chat) && preg_match('/^\d{1,20}$/', $message) && TeamsChat::validContentId($content), 404);
+
+        [$bytes, $type] = rescue(fn () => $this->teams->image($request->user(), $chat, $message, $content), [null, ''], false);
+        $type = strtolower(trim(explode(';', $type)[0]));
+        // Raster images only: an SVG or HTML body served from this origin could run script.
+        abort_unless($bytes !== null && in_array($type, ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp'], true), 404);
+
+        return response($bytes, 200, [
+            'Content-Type' => $type,
+            'X-Content-Type-Options' => 'nosniff',
+            // Private: a chat picture is only for this employee's browser.
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
     /** A colleague's Teams profile photo, cached a day for everyone (CPSU staff all see the same photos). */
     public function photo(Request $request, string $person): SymfonyResponse
     {

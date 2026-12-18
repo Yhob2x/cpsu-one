@@ -145,7 +145,7 @@ class TeamsChat
     /**
      * Latest 50 messages, oldest first.
      *
-     * @return list<array{id: string, from: string, person: string, mine: bool, text: string, at: string, files: list<array{name: string, url: string}>, image: bool}>
+     * @return list<array{id: string, from: string, person: string, mine: bool, text: string, at: string, files: list<array{name: string, url: string}>, images: list<string>}>
      */
     public function messages(User $user, string $chatId): array
     {
@@ -167,9 +167,79 @@ class TeamsChat
                 (array) ($m['attachments'] ?? []),
                 fn ($a) => is_array($a) && ($a['contentType'] ?? '') === 'reference' && str_starts_with((string) ($a['contentUrl'] ?? ''), 'https://'),
             ))),
-            // Pasted pictures need a Microsoft sign-in to load, so the page offers "open in Teams" instead.
-            'image' => str_contains((string) ($m['body']['content'] ?? ''), '<img'),
+            // Pasted pictures are Graph "hosted contents"; the page loads them through CPSU ONE (/chat/image).
+            'images' => self::hostedContentIds((string) ($m['body']['content'] ?? '')),
         ], array_reverse(array_values($real)));
+    }
+
+    /**
+     * CPSU personnel in the Microsoft 365 directory whose name or email starts with a word of $query.
+     *
+     * @return list<array{id: string, name: string, email: ?string}>
+     */
+    public function people(User $user, string $query): array
+    {
+        $me = $user->microsoft_token['ms_user_id'] ?? null;
+        $q = str_replace(['"', '\\'], '', $query); // the term sits inside a quoted $search clause
+        $people = Http::withToken($this->accessToken($user))->acceptJson()->timeout(10)
+            ->withHeaders(['ConsistencyLevel' => 'eventual']) // required by $search on /users
+            ->get(self::GRAPH.'/users', [
+                '$search' => "\"displayName:{$q}\" OR \"mail:{$q}\"",
+                '$select' => 'id,displayName,mail',
+                '$orderby' => 'displayName',
+                '$top' => 15,
+                '$count' => 'true',
+            ])->throw()->json('value', []);
+
+        return array_values(array_map(fn (array $p) => [
+            'id' => (string) $p['id'],
+            'name' => (string) ($p['displayName'] ?? '') ?: 'Unknown',
+            'email' => isset($p['mail']) ? (string) $p['mail'] : null,
+        ], array_filter($people, fn ($p) => is_array($p) && ($p['id'] ?? null) !== $me)));
+    }
+
+    /** The 1:1 chat with a colleague; Graph returns the existing one when there is one. */
+    public function startChat(User $user, string $msUserId): string
+    {
+        $member = fn (string $id) => [
+            '@odata.type' => '#microsoft.graph.aadUserConversationMember',
+            'roles' => ['owner'],
+            'user@odata.bind' => self::GRAPH."/users('{$id}')",
+        ];
+
+        return (string) Http::withToken($this->accessToken($user))->acceptJson()->timeout(20)
+            ->post(self::GRAPH.'/chats', [
+                'chatType' => 'oneOnOne',
+                'members' => [$member((string) $user->microsoft_token['ms_user_id']), $member($msUserId)],
+            ])->throw()->json('id');
+    }
+
+    /** @return list<string> ids of the pictures pasted into a message body (<img src=".../hostedContents/{id}/$value">) */
+    public static function hostedContentIds(string $html): array
+    {
+        preg_match_all('#/hostedContents/([A-Za-z0-9+/=_\-]+)/\$value#', $html, $found);
+
+        return array_values(array_unique($found[1]));
+    }
+
+    /** Hosted content ids are base64; anything else is not passed to Graph. */
+    public static function validContentId(string $id): bool
+    {
+        return (bool) preg_match('#^[A-Za-z0-9+/=_\-]{1,1000}$#', $id);
+    }
+
+    /**
+     * A picture pasted into a chat message, read as the employee (so only chats they are in).
+     *
+     * @return array{0: string, 1: string} bytes and content type
+     */
+    public function image(User $user, string $chatId, string $messageId, string $contentId): array
+    {
+        $response = Http::withToken($this->accessToken($user))->timeout(20)
+            ->get(self::GRAPH.'/chats/'.rawurlencode($chatId).'/messages/'.rawurlencode($messageId).'/hostedContents/'.rawurlencode($contentId).'/$value')
+            ->throw();
+
+        return [$response->body(), (string) $response->header('Content-Type')];
     }
 
     /** Opening a chat here counts as reading it, in Teams too. */
