@@ -216,7 +216,7 @@ Never run the `DevelopmentSeeder` in production.
 
 ## 11. Updates
 
-Repeat step 9 in a new release folder, skipping the seeding and the super-administrator creation, then run `php artisan queue:restart`. `cpsu:bible-import` is needed only once (or when `database/data/bible-kjv.json.gz` changes); running it again does no harm.
+Repeat step 9 in a new release folder, skipping the seeding and the super-administrator creation, then run `php artisan queue:restart`. `cpsu:bible-import` is needed only once (or when `database/data/bible-bsb.json.gz` changes); running it again does no harm.
 
 ## 12. Backup
 

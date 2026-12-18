@@ -71,7 +71,7 @@ const props = defineProps<{
     newsArchive: string;
     /** Calendar of activities, this year and the next. */
     calendar: CalendarEntry[];
-    /** Today's shared verse (Asia/Manila), from the local KJV; null until the Bible is imported. */
+    /** Today's shared verse (Asia/Manila), from the local BSB; null until the Bible is imported. */
     verse: {
         text: string;
         reference: string;
@@ -347,7 +347,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
 
         <!-- Services: round icons, the eGovPH home-screen grid -->
         <section aria-labelledby="services-heading" class="space-y-6">
-            <!-- Today's verse: the same for everyone (Asia/Manila), from the local KJV; hidden until imported. -->
+            <!-- Today's verse: the same for everyone (Asia/Manila), from the local BSB; hidden until imported. -->
             <figure v-if="verse" class="max-w-3xl space-y-2">
                 <blockquote
                     class="text-base leading-relaxed text-pretty italic md:text-lg"

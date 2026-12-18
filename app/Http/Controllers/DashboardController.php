@@ -45,7 +45,7 @@ class DashboardController extends Controller
             // Calendar of activities (Admin → Calendar): this year and the next, so December can page into January.
             'calendar' => CalendarEvent::whereBetween('starts_on', [now()->startOfYear(), now()->addYear()->endOfYear()])
                 ->orderBy('starts_on')->orderBy('title')->get()->map(fn (CalendarEvent $e) => $e->toCalendar()),
-            // Same verse for everyone today, from the local KJV (cached); null until cpsu:bible-import has run.
+            // Same verse for everyone today, from the local BSB (cached); null until cpsu:bible-import has run.
             'verse' => app(DailyVerse::class)->today(),
             'stats' => [
                 'systems' => UniversitySystem::accessibleBy($user)->count(),

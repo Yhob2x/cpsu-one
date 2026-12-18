@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\BibleImport;
 use App\Services\DailyVerse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -12,17 +13,16 @@ class DailyVerseTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Three daily candidates, then one row for each rule that keeps a verse out. */
+    /** Three verses from the approved collection, then one row for each reason a verse stays out. */
     private const ROWS = [
-        [19, 'Psalms', 23, 1, 'The LORD is my shepherd; I shall not want.'],
-        [43, 'John', 3, 16, 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.'],
-        [50, 'Philippians', 4, 13, 'I can do all things through Christ which strengtheneth me.'],
-        [1, 'Genesis', 1, 1, 'In the beginning God created the heaven and the earth.'],
-        [23, 'Isaiah', 1, 2, 'Hear, O heavens, and give ear, O earth: for the LORD hath spoken.'],
-        [42, 'Luke', 3, 7, 'Then said he to the multitude that came forth to be baptized of him, O generation of vipers.'],
-        [45, 'Romans', 16, 16, 'Salute one another with an holy kiss. The churches of Christ salute you.'],
-        [45, 'Romans', 8, 28, 'And we know that all things work together for good to them that love God.'],
-        [19, 'Psalms', 23, 4, 'Yea, though I walk through the valley of the shadow of death, I will fear no evil:'],
+        [50, 'Philippians', 4, 13, 'I can do all things through Christ who gives me strength.'],
+        [23, 'Isaiah', 41, 10, 'Do not fear, for I am with you; do not be afraid, for I am your God.'],
+        [20, 'Proverbs', 3, 5, 'Trust in the LORD with all your heart, and lean not on your own understanding;'],
+        // Not in the approved collection, however well known.
+        [1, 'Genesis', 1, 1, 'In the beginning God created the heavens and the earth.'],
+        [43, 'John', 3, 16, 'For God so loved the world that He gave His one and only Son.'],
+        // In the collection, but this wording speaks of enemies, so the exclusion check skips it.
+        [45, 'Romans', 8, 28, 'And we know that God works all things together for good, even against our enemies.'],
     ];
 
     private function import(array $rows = self::ROWS): void
@@ -39,17 +39,18 @@ class DailyVerseTest extends TestCase
         return $this->get('/dashboard')->assertOk()->viewData('page')['props']['verse'];
     }
 
-    public function test_import_keeps_only_complete_encouraging_verses_and_can_run_again(): void
+    public function test_import_keeps_only_approved_verses_without_excluded_wording_and_can_run_again(): void
     {
         $this->import();
         $this->import();
 
         $this->assertSame(count(self::ROWS), DB::table('bible_verses')->count());
         $this->assertSame(
-            ['John 3:16', 'Philippians 4:13', 'Psalms 23:1'],
+            ['Isaiah 41:10 Encouragement', 'Philippians 4:13 Strength', 'Proverbs 3:5 Guidance'],
             DB::table('bible_verses')->where('is_daily_candidate', true)->orderBy('book')->get()
-                ->map(fn ($v) => "{$v->book} {$v->chapter}:{$v->verse}")->all(),
+                ->map(fn ($v) => "{$v->book} {$v->chapter}:{$v->verse} {$v->daily_category}")->all(),
         );
+        $this->assertSame(0, DB::table('bible_verses')->where('is_daily_candidate', false)->whereNotNull('daily_category')->count());
     }
 
     public function test_every_employee_sees_the_same_verse_all_day_without_any_outside_request(): void
@@ -65,7 +66,7 @@ class DailyVerseTest extends TestCase
         $this->assertNotNull($first);
         $this->assertSame($first, $refresh);
         $this->assertSame($first, $other);
-        $this->assertSame('King James Version (KJV)', $first['translation']);
+        $this->assertSame('Berean Standard Bible (BSB)', $first['translation']);
         $this->assertSame(1, DB::table('daily_verses')->count());
     }
 
@@ -87,11 +88,84 @@ class DailyVerseTest extends TestCase
 
         $this->assertSame(['2026-12-16', '2026-12-17', '2026-12-18'], DB::table('daily_verses')->orderBy('date')->pluck('date')->map(fn ($d) => substr((string) $d, 0, 10))->all());
         $this->assertCount(3, array_unique($seen), 'three days, three different verses');
-        $this->assertEqualsCanonicalizing(['John 3:16', 'Philippians 4:13', 'Psalm 23:1'], $seen);
+        $this->assertEqualsCanonicalizing(['Isaiah 41:10', 'Philippians 4:13', 'Proverbs 3:5'], $seen);
 
         // All three used: the fourth day starts over instead of showing nothing.
         Carbon::setTestNow(Carbon::parse('2026-12-18 16:00:01', 'UTC'));
         $this->assertNotNull($verse->today());
+    }
+
+    public function test_when_todays_pick_fails_the_previous_verse_stays_and_the_pick_is_retried(): void
+    {
+        $this->import();
+        $verse = app(DailyVerse::class);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-16 08:00', DailyVerse::TIMEZONE));
+        $yesterday = $verse->today();
+
+        // Nothing can be picked the next day (for example, a failed re-import left no candidates).
+        DB::table('bible_verses')->update(['is_daily_candidate' => false]);
+        Carbon::setTestNow(Carbon::parse('2026-12-17 08:00', DailyVerse::TIMEZONE));
+
+        $this->assertSame($yesterday, $verse->today());
+        $this->assertSame(1, DB::table('daily_verses')->count(), 'the fallback is not published as today\'s pick');
+
+        // Candidates are back: after the short retry delay, today gets its own verse.
+        $this->import();
+        Carbon::setTestNow(Carbon::parse('2026-12-17 08:06', DailyVerse::TIMEZONE));
+        $this->assertNotSame($yesterday, $verse->today());
+        $this->assertSame(2, DB::table('daily_verses')->count());
+    }
+
+    public function test_after_every_verse_was_used_a_recently_shown_one_is_not_picked_again(): void
+    {
+        $this->import();
+        $verse = app(DailyVerse::class);
+        $seen = [];
+
+        foreach (['2026-12-16', '2026-12-17', '2026-12-18'] as $day) {
+            Carbon::setTestNow(Carbon::parse("{$day} 08:00", DailyVerse::TIMEZONE));
+            $seen[] = $verse->today()['reference'];
+        }
+
+        // Make the first two old; the third (yesterday) stays recent and must not come back today.
+        DB::table('daily_verses')->where('date', '2026-12-16')->update(['date' => '2025-12-16']);
+        DB::table('daily_verses')->where('date', '2026-12-17')->update(['date' => '2025-12-17']);
+        Carbon::setTestNow(Carbon::parse('2026-12-19 08:00', DailyVerse::TIMEZONE));
+
+        $this->assertNotSame($seen[2], $verse->today()['reference']);
+    }
+
+    public function test_reimport_withdraws_todays_pick_when_it_is_no_longer_approved(): void
+    {
+        $this->import();
+        Carbon::setTestNow(Carbon::parse('2026-12-16 08:00', DailyVerse::TIMEZONE));
+        $genesis = DB::table('bible_verses')->where('book_order', 1)->value('id');
+        DB::table('daily_verses')->insert(['date' => '2026-12-16', 'bible_verse_id' => $genesis, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->import();
+
+        $this->assertNotSame('Genesis 1:1', app(DailyVerse::class)->today()['reference']);
+        $this->assertSame(1, DB::table('daily_verses')->count());
+    }
+
+    public function test_approved_collection_is_found_in_the_bundled_bsb_and_has_no_excluded_wording(): void
+    {
+        $rows = json_decode(gzdecode((string) file_get_contents(database_path('data/bible-bsb.json.gz'))), true);
+        $text = [];
+        foreach ($rows as $r) {
+            $text["{$r[0]}:{$r[2]}:{$r[3]}"] = $r[4];
+        }
+        $approved = BibleImport::approvedCollection();
+
+        $this->assertGreaterThanOrEqual(250, count($approved));
+        $this->assertEqualsCanonicalizing(
+            ['Encouragement', 'Support', 'Strength', 'Hope', 'Wisdom', 'Peace', 'Kindness', 'Patience', 'Gratitude',
+                'Guidance', 'Unity', 'Compassion', 'Integrity', 'Perseverance'],
+            array_values(array_unique($approved)),
+        );
+        $this->assertSame([], array_keys(array_diff_key($approved, $text)), 'every reference exists in the BSB');
+        $this->assertSame([], array_keys(array_filter(array_intersect_key($text, $approved), fn ($t) => BibleImport::isExcluded($t))));
     }
 
     public function test_dashboard_works_before_the_bible_is_imported(): void
@@ -101,14 +175,28 @@ class DailyVerseTest extends TestCase
         $this->assertNull($this->dashboardVerse());
     }
 
-    public function test_bundled_kjv_is_complete_and_clean(): void
+    public function test_reimport_removes_verses_the_new_text_omits_but_keeps_past_picks(): void
     {
-        $rows = json_decode(gzdecode((string) file_get_contents(database_path('data/bible-kjv.json.gz'))), true);
+        $this->import();
+        $this->assertNotNull(app(DailyVerse::class)->today());
+        $picked = DB::table('daily_verses')->value('bible_verse_id');
 
-        $this->assertCount(31102, $rows); // the standard KJV verse count, 66 books
+        // A new text without Genesis 1:1 and without the verse already shown today.
+        $this->import(array_values(array_filter(self::ROWS, fn (array $r) => $r[0] !== 1 && DB::table('bible_verses')
+            ->where(['book_order' => $r[0], 'chapter' => $r[2], 'verse' => $r[3]])->value('id') !== $picked)));
+
+        $this->assertNull(DB::table('bible_verses')->where('book_order', 1)->first());
+        $this->assertFalse((bool) DB::table('bible_verses')->where('id', $picked)->value('is_daily_candidate'));
+    }
+
+    public function test_bundled_bsb_is_complete_and_clean(): void
+    {
+        $rows = json_decode(gzdecode((string) file_get_contents(database_path('data/bible-bsb.json.gz'))), true);
+
+        $this->assertCount(31086, $rows); // 31,102 standard verses less the 16 the BSB omits (e.g. Matthew 17:21)
         $this->assertCount(66, array_unique(array_column($rows, 1)));
-        $this->assertContains([43, 'John', 3, 16, 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.'], $rows);
-        // The source appends translators' notes as "1.4 …" after the verse; the bundled copy has none.
-        $this->assertSame([], array_filter($rows, fn (array $r) => preg_match('/\d|¶/u', $r[4]) === 1));
+        $this->assertContains([43, 'John', 3, 16, 'For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.'], $rows);
+        // Plain verse text only: no footnote markers, brackets or paragraph marks.
+        $this->assertSame([], array_filter($rows, fn (array $r) => preg_match('/[\[\]<>{}¶*†]/u', $r[4]) === 1));
     }
 }
