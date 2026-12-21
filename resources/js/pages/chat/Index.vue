@@ -19,9 +19,10 @@ const unread = ref(0);
 <template>
     <Head :title="unread ? `(${unread}) Messages` : 'Messages'" />
 
-    <!-- Full-page Messages: fills the screen between the top bar and the bottom bar (phones). -->
+    <!-- Full-page Messages: fills the screen between the top bar and the bottom bar (phones), clear of the
+         bottom bar's raised Scan button (10rem = 3.5 top bar + 4 bottom bar + 2 raised button + 0.5 gap). -->
     <div
-        class="mx-auto flex h-[calc(100dvh-8.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-7xl md:h-[calc(100dvh-3.5rem)] md:px-6 md:py-6"
+        class="mx-auto flex h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-7xl md:h-[calc(100dvh-3.5rem)] md:px-6 md:py-6"
     >
         <div class="flex min-h-0 w-full overflow-hidden md:rounded-2xl">
             <TeamsChat

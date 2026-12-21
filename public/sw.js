@@ -77,3 +77,42 @@ self.addEventListener('fetch', (event) => {
     }
     // Everything else (Inertia JSON, API, uploads) goes straight to the network.
 });
+
+// Push notifications (new HRIS announcements, sent by `php artisan hris:notify`). The server sends only
+// what any employee may see; the payload is { title, body, url, tag }.
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch {
+        data = { body: event.data ? event.data.text() : '' };
+    }
+    event.waitUntil(
+        self.registration.showNotification(data.title || 'CPSU ONE', {
+            body: data.body || '',
+            icon: BASE + 'icons/icon-192.png',
+            tag: data.tag,
+            data: { url: data.url || BASE },
+        }),
+    );
+});
+
+// Tapping a notification opens its page in CPSU ONE (an open window is reused); never another site.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL(event.notification.data?.url || BASE, self.location.origin);
+    if (target.origin !== self.location.origin || !target.pathname.startsWith(BASE)) {
+        return;
+    }
+    event.waitUntil(
+        self.clients
+            .matchAll({ type: 'window', includeUncontrolled: true })
+            .then((windows) => {
+                const open = windows.find((w) => new URL(w.url).pathname.startsWith(BASE));
+                if (open) {
+                    return open.focus().then((w) => (w && 'navigate' in w ? w.navigate(target.href) : w));
+                }
+                return self.clients.openWindow(target.href);
+            }),
+    );
+});

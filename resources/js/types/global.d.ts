@@ -23,6 +23,8 @@ declare module '@inertiajs/core' {
             auth: Auth;
             /** Messages (Teams chat): Entra app configured / this employee connected. */
             teams: { enabled: boolean; connected: boolean };
+            /** Web Push public key; null when notifications are not set up on the server. */
+            push: { key: string | null };
             [key: string]: unknown;
         };
     }

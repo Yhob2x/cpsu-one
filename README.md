@@ -73,6 +73,25 @@ Scan → Face lets employees register their face (with consent) and check it 1:1
 - A face match is not proof that a live person is present (FaceID has no anti-spoofing enabled). For sensitive actions, combine it with another factor.
 - The camera only works on `https://` (or `localhost`).
 
+### Push notifications (new HRIS announcements)
+
+Employees turn notifications on for each browser or phone on the **Updates** page. When HRIS posts a new announcement, those devices get a notification within five minutes; a campus announcement goes only to that campus. Tapping it opens Updates.
+
+Nothing goes in `.env`. The first time CPSU ONE needs them, it creates its notification keys in `storage/app/private/webpush-keys.json` (readable only by the web server user). Back that file up and keep it when moving servers: new keys turn notifications off on every device until each person turns them on again. If the web server cannot write to `storage/`, notifications stay off and a warning is logged.
+
+The first time someone opens CPSU ONE on a device, it asks once whether to turn notifications on ("Not now" hides the question on that device; the Updates page still has the switch).
+
+1. The scheduler must run every minute (`hris:notify` runs every five minutes, `hris:sync` hourly):
+   ```cron
+   * * * * * cd /var/www/cpsu-one && php artisan schedule:run >> /dev/null 2>&1
+   ```
+2. Turn notifications on, then check delivery: `php artisan push:test your.name@cpsu.edu.ph`.
+
+- The first `hris:notify` run marks the announcements HRIS shows at that moment as already sent, so nobody gets a burst of old news.
+- Notifications need `https://`. On iPhone and iPad (iOS 16.4+) they work only in CPSU ONE added to the Home Screen; the Updates page says so.
+- Only announcement titles and details are sent (they appear on lock screens); never personal data.
+- Windows development only: PHP's OpenSSL needs `OPENSSL_CONF` (for XAMPP, `C:\xampp\php\extras\ssl\openssl.cnf`) to create keys and send. Linux servers need nothing.
+
 ## Database setup
 
 **MySQL:**

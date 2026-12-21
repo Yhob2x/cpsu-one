@@ -2,6 +2,7 @@
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\PushNotifier;
 use App\Support\Audit;
 use App\Support\SsoSigner;
 use Illuminate\Foundation\Inspiring;
@@ -49,3 +50,30 @@ Artisan::command('inspire', function () {
 
 // Suspended in HRIS => deactivated here within the hour (needs the cron in docs/13).
 Schedule::command('hris:sync')->hourly()->withoutOverlapping();
+
+// New HRIS announcement => push notification within five minutes (to employees who turned notifications on).
+Schedule::command('hris:notify')->everyFiveMinutes()->withoutOverlapping();
+
+// Checks delivery end to end: the employee must have turned notifications on (Updates page) on a device.
+Artisan::command('push:test {email}', function (string $email, PushNotifier $push) {
+    $user = User::where('email', $email)->first();
+    if (! $user) {
+        $this->error("No account for {$email}.");
+
+        return 1;
+    }
+    if (! PushNotifier::enabled()) {
+        $this->error('Push notifications are off: this server could not create its keys (see storage/logs; Windows needs OPENSSL_CONF).');
+
+        return 1;
+    }
+    $sent = $push->send($user->pushSubscriptions()->get(), [
+        'title' => 'CPSU ONE notifications are working',
+        'body' => 'You will be notified here when HRIS posts a new announcement.',
+        'url' => url('/announcements'),
+        'tag' => 'push-test',
+    ]);
+    $this->info("Sent to {$sent} device(s).");
+
+    return 0;
+})->purpose('Send a test notification to an employee\'s devices');

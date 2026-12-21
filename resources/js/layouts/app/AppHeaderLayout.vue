@@ -3,6 +3,7 @@ import AppHeader from '@/components/AppHeader.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import ChatLauncher from '@/components/ChatLauncher.vue';
 import MobileBottomNav from '@/components/MobileBottomNav.vue';
+import PushPrompt from '@/components/PushPrompt.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
 
@@ -44,6 +45,7 @@ withDefaults(
 
         <MobileBottomNav />
         <ChatLauncher />
+        <PushPrompt />
         <Toaster />
     </div>
 </template>

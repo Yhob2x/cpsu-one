@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\Settings\ProfileController;
+use App\Services\PushNotifier;
 use App\Services\TeamsChat;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -45,6 +46,8 @@ class HandleInertiaRequests extends Middleware
                 'enabled' => TeamsChat::enabled(),
                 'connected' => $request->user()?->microsoft_token !== null,
             ],
+            // Web Push public key (null = notifications not set up); the Updates page offers "Turn on" with it.
+            'push' => ['key' => PushNotifier::publicKey()],
             'auth' => [
                 // avatar: the HRIS photo (AppHeader and UserInfo already show `avatar` when set).
                 'user' => $request->user()

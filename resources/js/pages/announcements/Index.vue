@@ -8,6 +8,7 @@ import HrisAnnouncementCard from '@/components/HrisAnnouncementCard.vue';
 import type { HrisAnnouncement } from '@/components/HrisAnnouncementCard.vue';
 import Heading from '@/components/Heading.vue';
 import Pager from '@/components/Pager.vue';
+import PushToggle from '@/components/PushToggle.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { AnnouncementSummary, Paginated } from '@/types';
 
@@ -36,6 +37,8 @@ usePoll(60_000, { only: ['hris'] });
             title="Updates"
             description="University-wide announcements plus those for your campus and office."
         />
+
+        <PushToggle />
 
         <!-- From HRIS: current announcements only, so an item leaves this list when it ends or is hidden in HRIS. -->
         <Deferred data="hris">

@@ -68,4 +68,9 @@ return [
         'timeout' => env('FACEID_TIMEOUT', 15),
     ],
 
+    // Web Push (PWA notifications for new HRIS announcements). The keys are created here on first use; no .env setting.
+    'webpush' => [
+        'keys_path' => storage_path('app/private/webpush-keys.json'),
+    ],
+
 ];

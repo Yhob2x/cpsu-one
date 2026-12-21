@@ -194,7 +194,12 @@ const open = (c: Chat) => {
             appUrl(`/chat?chat=${encodeURIComponent(c.id)}`),
         );
     load('messages', true).finally(() => (loadingMessages.value = false));
-    nextTick(() => box.value?.focus());
+    nextTick(() => typeReady());
+};
+// With a mouse, put the cursor in the message box. Not on phones: focusing pops up the keyboard over the
+// conversation (and iOS zooms the page), so there the employee taps the box when ready to type.
+const typeReady = () => {
+    if (window.matchMedia('(pointer: fine)').matches) box.value?.focus();
 };
 const back = () => {
     cancelEdit();
@@ -394,7 +399,7 @@ const addFiles = (list: FileList | File[] | null | undefined) => {
         files.value.push(f);
     }
     if (picker.value) picker.value.value = '';
-    box.value?.focus();
+    typeReady();
 };
 // Pasting a screenshot attaches it, like Teams.
 const onPaste = (e: ClipboardEvent) => {
@@ -1411,7 +1416,7 @@ const softBg = computed(() =>
                                         : 'Type a message'
                                 "
                                 enterkeyhint="send"
-                                class="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-sm leading-5 placeholder:text-muted-foreground focus:outline-none"
+                                class="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-5 placeholder:text-muted-foreground focus:outline-none md:text-sm"
                                 @input="grow"
                                 @keydown="onKey"
                                 @paste="onPaste"

@@ -26,7 +26,10 @@ const close = () => {
 watch(open, (on) => {
     if (on)
         nextTick(() =>
-            panelEl.value?.querySelector<HTMLElement>('input, button')?.focus(),
+            // focusVisible false: no focus ring flashing on a tap (keyboard users still see it once they move).
+            panelEl.value
+                ?.querySelector<HTMLElement>('input, button')
+                ?.focus({ focusVisible: false } as FocusOptions),
         );
 });
 watch(onChatPage, (on) => on && (open.value = false));

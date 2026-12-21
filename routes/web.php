@@ -7,6 +7,7 @@ use App\Http\Controllers\EmployeeQrController;
 use App\Http\Controllers\FaceIdController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HelpController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SsoReportController;
 use App\Http\Controllers\SystemDirectoryController;
@@ -60,6 +61,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('enroll', 'enroll')->middleware('throttle:10,1')->name('enroll');
         Route::post('verify', 'verify')->middleware('throttle:60,1')->name('verify');
         Route::delete('/', 'destroy')->middleware('throttle:10,1')->name('destroy');
+    });
+
+    // Notifications (Web Push) on this browser or phone: turned on/off from the Updates page.
+    Route::controller(PushSubscriptionController::class)->prefix('push/subscriptions')->name('push.')->middleware('throttle:20,1')->group(function () {
+        Route::post('/', 'store')->name('subscribe');
+        Route::delete('/', 'destroy')->name('unsubscribe');
     });
 
     // Messages: the employee's Microsoft Teams chats (Microsoft Graph, delegated).
