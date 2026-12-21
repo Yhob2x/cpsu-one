@@ -143,7 +143,9 @@ return [
     |
     */
 
-    'path' => env('SESSION_PATH', '/'),
+    // Served from a subfolder (APP_URL https://is.cpsu.edu.ph/cpsu-one): keep the session and XSRF-TOKEN
+    // cookies there, or other apps on the same domain overwrite them (CSRF 419 errors).
+    'path' => rtrim((string) parse_url((string) env('APP_URL'), PHP_URL_PATH), '/') ?: env('SESSION_PATH', '/'),
 
     /*
     |--------------------------------------------------------------------------

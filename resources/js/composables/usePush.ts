@@ -90,19 +90,30 @@ export function usePush() {
                 return;
             }
             const reg = await worker();
-            if (!reg || !key.value) throw new Error('No service worker');
-            const sub =
-                (await reg.pushManager.getSubscription()) ??
-                (await reg.pushManager.subscribe({
+            if (!reg || !key.value)
+                throw new Error('The app is still loading. Reload the page.');
+            let sub = await reg.pushManager.getSubscription();
+            try {
+                sub ??= await reg.pushManager.subscribe({
                     userVisibleOnly: true,
                     applicationServerKey: keyBytes(key.value),
-                }));
-            if (!(await save('POST', sub.toJSON())).ok)
-                throw new Error('Save failed');
+                });
+            } catch (e) {
+                throw new Error(
+                    `This browser refused (${e instanceof Error ? e.name : 'error'}).`,
+                );
+            }
+            const res = await save('POST', sub.toJSON());
+            if (res.status === 419)
+                throw new Error('Your session expired. Reload the page.');
+            if (!res.ok) throw new Error(`Server error ${res.status}.`);
             state.value = 'on';
             toast.success('Notifications are on for this device');
-        } catch {
-            toast.error('Notifications could not be turned on. Try again.');
+        } catch (e) {
+            // Say which step failed, so a report from a phone is enough to fix it.
+            toast.error('Notifications could not be turned on.', {
+                description: e instanceof Error ? e.message : undefined,
+            });
         } finally {
             busy.value = false;
         }

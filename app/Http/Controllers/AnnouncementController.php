@@ -25,8 +25,28 @@ class AnnouncementController extends Controller
                 ->paginate(15)
                 ->through(fn (Announcement $a) => self::summary($a)),
             // Deferred: a slow HRIS must not hold up the page. The page polls this prop every minute.
-            'hris' => Inertia::defer(fn () => self::fromHris($user)),
+            'hris' => Inertia::defer(fn () => self::markSeen($user, self::fromHris($user))),
         ]);
+    }
+
+    /**
+     * The employee is looking at these HRIS announcements: the bell stops counting them.
+     *
+     * @template T of array{id: int}
+     *
+     * @param  list<T>  $announcements
+     * @return list<T>
+     */
+    private static function markSeen(User $user, array $announcements): array
+    {
+        $newest = max([0, ...array_column($announcements, 'id')]);
+        if ($newest > $user->hris_seen_announcement_id) {
+            // Direct update: only ever moves forward, and touches no other column (or updated_at).
+            User::whereKey($user->id)->where('hris_seen_announcement_id', '<', $newest)
+                ->toBase()->update(['hris_seen_announcement_id' => $newest]);
+        }
+
+        return $announcements;
     }
 
     /**

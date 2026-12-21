@@ -66,6 +66,8 @@ const props = defineProps<{
     recent: SystemCard[];
     /** Current HRIS announcements (all campuses + the employee's); deferred, so undefined on first paint. */
     hris?: HrisAnnouncement[];
+    /** HRIS announcements with a higher id are new to the employee (not yet seen on Updates). */
+    hrisSeen: number;
     stats: { systems: number; unread: number };
     /** Featured News from cpsu.edu.ph; deferred, so undefined on first paint. */
     news?: NewsItem[];
@@ -130,7 +132,14 @@ const avatar = computed(() => page.props.auth.user?.avatar);
 const qrOpen = ref(false);
 
 // HRIS announcements change in HRIS: reload just them every minute (the server caches HRIS for a minute too).
-usePoll(60_000, { only: ['hris'] });
+usePoll(60_000, { only: ['hris', 'hrisSeen'] });
+
+// The bell counts new HRIS announcements plus unread CPSU ONE announcements.
+const newUpdates = computed(
+    () =>
+        props.stats.unread +
+        (props.hris ?? []).filter((a) => a.id > props.hrisSeen).length,
+);
 
 const search = ref('');
 const submitSearch = () =>
@@ -188,14 +197,16 @@ const hasMore = computed(() => props.systems.length > services.value.length);
             <Link
                 :href="appUrl('/announcements')"
                 class="relative flex size-11 items-center justify-center rounded-full text-primary transition-[background-color,scale] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] active:bg-muted"
-                :aria-label="`Updates, ${stats.unread} unread`"
+                :aria-label="`Updates, ${newUpdates} new`"
             >
                 <Bell class="size-6" variant="solid" aria-hidden="true" />
                 <span
-                    v-if="stats.unread"
-                    class="absolute top-2 right-2 size-2.5 rounded-full bg-destructive ring-2 ring-background"
+                    v-if="newUpdates"
+                    class="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-2xs font-semibold text-white tabular-nums ring-2 ring-background"
                     aria-hidden="true"
-                />
+                >
+                    {{ newUpdates > 9 ? '9+' : newUpdates }}
+                </span>
             </Link>
         </header>
 

@@ -39,6 +39,8 @@ class DashboardController extends Controller
                 ->map(fn (UniversitySystem $s) => $s->toCard($favoriteIds)),
             // Updates on the dashboard come from HRIS (deferred; the page polls it every minute).
             'hris' => Inertia::defer(fn () => AnnouncementController::fromHris($user)),
+            // HRIS announcements newer than this are new to the employee (counted on the bell).
+            'hrisSeen' => (int) $user->hris_seen_announcement_id,
             // Deferred: a cold cache fetches cpsu.edu.ph, which must not hold up the first paint.
             'news' => Inertia::defer(fn () => app(CpsuNews::class)->featured()),
             'newsArchive' => CpsuNews::ARCHIVE,

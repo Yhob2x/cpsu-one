@@ -44,15 +44,21 @@ class AnnouncementVisibilityTest extends TestCase
         $user = $this->employee();
         $user->employeeProfile()->updateOrCreate([], ['employee_number' => 'E-1', 'campus' => 'cpsu kabankalan']);
 
+        // Not opened Updates yet: everything is new on the dashboard bell.
+        $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('hrisSeen', 0));
+
         $this->actingAs($user)->get(route('announcements.index'))
             ->assertInertia(fn (Assert $page) => $page->missing('hris')->loadDeferredProps(fn (Assert $reload) => $reload
                 ->has('hris', 2)
                 ->where('hris.0.title', 'Campus fire drill')
                 ->where('hris.1.campus', null)->where('hris.1.details', 'for May')));
 
+        // Seen on Updates (newest of the employee's: 14, not the other campus's 15), so the bell stops counting them.
+        $this->assertSame(14, (int) $user->fresh()->hris_seen_announcement_id);
+
         // The dashboard's Updates show the same HRIS list.
-        $this->actingAs($user)->get('/dashboard')
-            ->assertInertia(fn (Assert $page) => $page->missing('announcements')->loadDeferredProps(fn (Assert $reload) => $reload->has('hris', 2)));
+        $this->actingAs($user->fresh())->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('hrisSeen', 14)->missing('announcements')->loadDeferredProps(fn (Assert $reload) => $reload->has('hris', 2)));
 
         // Cached for a minute: a poll right after does not call HRIS again.
         $this->actingAs($user)->get(route('announcements.index'))->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn () => null));
