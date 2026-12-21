@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { UsersIcon as Users } from 'dafyn/vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Roles', href: '/admin/users' }] },
+    layout: { breadcrumbs: [{ title: 'Roles', href: appUrl('/admin/users') }] },
 });
 
 defineProps<{
@@ -39,7 +40,7 @@ const find = useForm({ email: '' });
 
         <form
             class="flex flex-col gap-2"
-            @submit.prevent="find.post('/admin/users/find')"
+            @submit.prevent="find.post(appUrl('/admin/users/find'))"
         >
             <Label for="find-email">Give someone a role</Label>
             <div class="flex flex-wrap gap-2">
@@ -82,7 +83,7 @@ const find = useForm({ email: '' });
                     </div>
                     <StatusBadge :status="a.status" />
                     <Link
-                        :href="`/admin/users/${a.id}/edit`"
+                        :href="appUrl(`/admin/users/${a.id}/edit`)"
                         class="inline-flex min-h-10 items-center justify-center rounded-md px-2 text-primary underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-12 pointer-coarse:min-w-12"
                         >Edit<span class="sr-only"> {{ a.name }}</span></Link
                     >

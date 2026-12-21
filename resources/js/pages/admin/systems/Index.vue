@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link } from '@inertiajs/vue3';
 import { AppWindowIcon as AppWindow } from 'dafyn/vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -8,7 +9,9 @@ import { Button } from '@/components/ui/button';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'System directory', href: '/admin/systems' }],
+        breadcrumbs: [
+            { title: 'System directory', href: appUrl('/admin/systems') },
+        ],
     },
 });
 
@@ -48,7 +51,7 @@ const accessLabel = (s: {
                 description="Register university systems and decide who may open them. Registration and authorization here do not create accounts in those systems."
             />
             <Button as-child
-                ><Link href="/admin/systems/create"
+                ><Link :href="appUrl('/admin/systems/create')"
                     >Register system</Link
                 ></Button
             >
@@ -107,7 +110,7 @@ const accessLabel = (s: {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <Link
-                                :href="`/admin/systems/${s.id}/edit`"
+                                :href="appUrl(`/admin/systems/${s.id}/edit`)"
                                 class="inline-flex min-h-10 items-center justify-center rounded-md px-2 text-primary underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-12 pointer-coarse:min-w-12"
                                 >Manage<span class="sr-only">
                                     {{ s.name }}</span

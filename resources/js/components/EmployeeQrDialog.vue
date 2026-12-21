@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { DownloadIcon as Download, QrCodeIcon as QrCode } from 'dafyn/vue';
 import { ref, useTemplateRef, watch } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
@@ -37,7 +38,7 @@ watch(open, async (on) => {
     loading.value = true;
     error.value = null;
     try {
-        const res = await fetch('/my/qr', {
+        const res = await fetch(appUrl('/my/qr'), {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
         });
@@ -114,7 +115,7 @@ const download = async () => {
         ctx.fillRect(0, 0, W, 170);
 
         const [logo, code] = await Promise.all([
-            loadImage('/brand/cpsu-logo.png'),
+            loadImage(appUrl('/brand/cpsu-logo.png')),
             loadImage(
                 `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.value.svg)}`,
             ),

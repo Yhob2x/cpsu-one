@@ -1,3 +1,4 @@
+import { appUrl } from '@/lib/url';
 import type { SystemCard } from '@/types';
 
 /**
@@ -14,8 +15,8 @@ export function systemLink(s: SystemCard): { href?: string; inApp: boolean } {
             s.status !== 'active'
                 ? undefined
                 : inApp
-                  ? `/systems/${s.id}/view`
-                  : `/systems/${s.id}/launch`,
+                  ? appUrl(`/systems/${s.id}/view`)
+                  : appUrl(`/systems/${s.id}/launch`),
         inApp,
     };
 }

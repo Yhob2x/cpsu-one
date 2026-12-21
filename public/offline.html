@@ -51,7 +51,14 @@
     </head>
     <body>
         <main>
-            <img src="/icons/icon-192.png" alt="" />
+            <img id="logo" alt="" />
+            <script>
+                // Shown by the service worker at any URL, so resolve the icon from the worker's folder.
+                document.getElementById('logo').src = new URL(
+                    'icons/icon-192.png',
+                    navigator.serviceWorker?.controller?.scriptURL ?? location.href,
+                );
+            </script>
             <h1>You are offline</h1>
             <p>
                 CPSU ONE needs a connection to show your systems and

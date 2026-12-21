@@ -15,7 +15,8 @@ use App\Support\SsoSigner;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/dashboard')->name('home');
+// Not Route::redirect(): it drops the subfolder (is.cpsu.edu.ph/cpsu-one) from the target.
+Route::get('/', fn () => redirect()->route('dashboard'))->name('home');
 
 // Public by design: systems fetch this to check one-click links. It verifies links, it cannot make them.
 Route::get('sso/public-key.pem', function () {

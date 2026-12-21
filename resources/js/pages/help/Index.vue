@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head } from '@inertiajs/vue3';
 import { LifebuoyIcon as Lifebuoy } from 'dafyn/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Help', href: '/help' }] },
+    layout: { breadcrumbs: [{ title: 'Help', href: appUrl('/help') }] },
 });
 
 defineProps<{

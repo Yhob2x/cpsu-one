@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import {
     Deferred,
     Head,
@@ -133,7 +134,9 @@ usePoll(60_000, { only: ['hris'] });
 
 const search = ref('');
 const submitSearch = () =>
-    router.get('/systems', { search: search.value.trim() || undefined });
+    router.get(appUrl('/systems'), {
+        search: search.value.trim() || undefined,
+    });
 
 // Short grid labels: long names fall back to the system code; the full name stays in the tooltip.
 const label = (s: SystemCard) => (s.name.length <= 12 ? s.name : s.code);
@@ -183,7 +186,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                 </span>
             </Link>
             <Link
-                href="/announcements"
+                :href="appUrl('/announcements')"
                 class="relative flex size-11 items-center justify-center rounded-full text-primary transition-[background-color,scale] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] active:bg-muted"
                 :aria-label="`Updates, ${stats.unread} unread`"
             >
@@ -251,7 +254,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
 
             <!-- Greeting on top; HRIS details as one row along the bottom (tablets and up; phones keep the office line). -->
             <Link
-                href="/settings/profile"
+                :href="appUrl('/settings/profile')"
                 class="flex items-center gap-4 rounded-2xl focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none md:mr-44 md:gap-5"
             >
                 <Avatar
@@ -392,7 +395,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     </label>
                 </form>
                 <Link
-                    href="/systems"
+                    :href="appUrl('/systems')"
                     class="touch-target -my-2 py-2 text-sm font-semibold text-primary hover:underline"
                 >
                     View all <span class="sr-only">services</span>
@@ -418,7 +421,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     label="More"
                     title="All services"
                     :icon="Ellipsis"
-                    href="/systems"
+                    :href="appUrl('/systems')"
                 />
             </nav>
             <EmptyState
@@ -439,7 +442,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     Updates
                 </h2>
                 <Link
-                    href="/announcements"
+                    :href="appUrl('/announcements')"
                     class="touch-target -my-2 py-2 text-sm font-semibold text-primary hover:underline"
                 >
                     View all <span class="sr-only">updates</span>

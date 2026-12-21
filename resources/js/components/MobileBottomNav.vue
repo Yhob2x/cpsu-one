@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Link } from '@inertiajs/vue3';
 import {
     BellIcon as Bell,
@@ -13,15 +14,15 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
 // Favorites are reached from the dashboard and Services; the bar keeps the PWA's five main areas.
 const items = [
-    { title: 'Home', href: '/dashboard', icon: House },
-    { title: 'Services', href: '/systems', icon: SquaresFour },
+    { title: 'Home', href: appUrl('/dashboard'), icon: House },
+    { title: 'Services', href: appUrl('/systems'), icon: SquaresFour },
     // "Updates", not "Notifications": the page lists announcements. Messages is the floating chat button.
-    { title: 'Updates', href: '/announcements', icon: Bell },
+    { title: 'Updates', href: appUrl('/announcements'), icon: Bell },
     {
         title: 'Account',
-        href: '/settings/profile',
+        href: appUrl('/settings/profile'),
         icon: User,
-        active: () => isCurrentOrParentUrl('/settings'),
+        active: () => isCurrentOrParentUrl(appUrl('/settings')),
     },
 ];
 
@@ -42,15 +43,17 @@ const itemClass =
                 <!-- The raised center button (Scan: My QR in a frame, Face opens the camera) sits between Services and Updates. -->
                 <li v-if="i === 2">
                     <Link
-                        href="/scan"
+                        :href="appUrl('/scan')"
                         :class="[
                             itemClass,
-                            isCurrentOrParentUrl('/scan')
+                            isCurrentOrParentUrl(appUrl('/scan'))
                                 ? 'font-semibold text-primary'
                                 : 'text-muted-foreground',
                         ]"
                         :aria-current="
-                            isCurrentOrParentUrl('/scan') ? 'page' : undefined
+                            isCurrentOrParentUrl(appUrl('/scan'))
+                                ? 'page'
+                                : undefined
                         "
                     >
                         <span

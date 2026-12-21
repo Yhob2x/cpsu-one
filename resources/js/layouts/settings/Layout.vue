@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Link, router } from '@inertiajs/vue3';
 import {
     LifebuoyIcon as Lifebuoy,
@@ -93,7 +94,7 @@ const adminNavItems = useAdminNav();
                     class="h-11 w-full justify-start md:hidden"
                     as-child
                 >
-                    <Link href="/help">
+                    <Link :href="appUrl('/help')">
                         <Lifebuoy class="h-5 w-5" aria-hidden="true" />
                         Help
                     </Link>

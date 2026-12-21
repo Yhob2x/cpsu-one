@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     ArrowLeftIcon as ArrowLeft,
@@ -15,7 +16,7 @@ const props = defineProps<{ system: SystemCard }>();
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Services', href: '/systems' }],
+        breadcrumbs: [{ title: 'Services', href: appUrl('/systems') }],
     },
 });
 
@@ -32,7 +33,7 @@ const activeId = ref(props.system.id);
 // The address follows the selected tab (client-side, no reload), so refresh, bookmark and share open that system.
 watch(activeId, (id) =>
     router.replace({
-        url: `/systems/${id}/view`,
+        url: appUrl(`/systems/${id}/view`),
         preserveState: true,
         preserveScroll: true,
     }),
@@ -70,14 +71,14 @@ const pinLeaving = (el: Element) => {
 const loading = reactive<Record<number, boolean>>({});
 // Line widths for the loading skeleton (unique, so they double as keys).
 const skeletonRows = ['w-full', 'w-11/12', 'w-4/5', 'w-3/5'];
-const launch = (id: number) => `/systems/${id}/launch`;
+const launch = (id: number) => appUrl(`/systems/${id}/launch`);
 
 const close = (id: number) => {
     const i = tabs.value.findIndex((t) => t.id === id);
     tabs.value = tabs.value.filter((t) => t.id !== id);
 
     if (!tabs.value.length) {
-        router.visit('/systems');
+        router.visit(appUrl('/systems'));
     } else if (activeId.value === id) {
         activeId.value = tabs.value[Math.max(0, i - 1)].id;
     }
@@ -91,7 +92,7 @@ const close = (id: number) => {
         <h1 class="sr-only">{{ active?.name ?? system.name }}</h1>
         <header class="flex items-center gap-2">
             <Link
-                href="/systems"
+                :href="appUrl('/systems')"
                 class="inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-[background-color,scale] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] pointer-coarse:size-12"
                 aria-label="Back to Services"
             >

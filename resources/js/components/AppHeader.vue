@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Link, usePage } from '@inertiajs/vue3';
 import { ChevronDownIcon as ChevronDown } from 'dafyn/vue';
 import { computed } from 'vue';
@@ -26,15 +27,17 @@ const adminNav = useAdminNav();
 // Employee pages; My profile lives in the account menu on the right.
 const nav = computed(() => [
     { title: 'Dashboard', href: dashboard().url, exact: true },
-    { title: 'Services', href: '/systems' },
-    ...(page.props.teams.enabled ? [{ title: 'Messages', href: '/chat' }] : []),
-    { title: 'Updates', href: '/announcements' },
-    { title: 'Scan', href: '/scan' },
-    { title: 'Help', href: '/help' },
+    { title: 'Services', href: appUrl('/systems') },
+    ...(page.props.teams.enabled
+        ? [{ title: 'Messages', href: appUrl('/chat') }]
+        : []),
+    { title: 'Updates', href: appUrl('/announcements') },
+    { title: 'Scan', href: appUrl('/scan') },
+    { title: 'Help', href: appUrl('/help') },
 ]);
 const isActive = (item: { href: string; exact?: boolean }) =>
     item.exact ? isCurrentUrl(item.href) : isCurrentOrParentUrl(item.href);
-const adminActive = computed(() => isCurrentOrParentUrl('/admin'));
+const adminActive = computed(() => isCurrentOrParentUrl(appUrl('/admin')));
 
 const link =
     'relative inline-flex h-full items-center px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-inset';

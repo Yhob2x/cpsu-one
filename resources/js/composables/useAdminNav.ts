@@ -1,3 +1,4 @@
+import { appUrl } from '@/lib/url';
 import {
     CalendarIcon as Calendar,
     MegaphoneIcon as Megaphone,
@@ -17,31 +18,31 @@ export function useAdminNav() {
         [
             {
                 title: 'Roles',
-                href: '/admin/users',
+                href: appUrl('/admin/users'),
                 icon: Users,
                 permission: 'users.manage',
             },
             {
                 title: 'System directory',
-                href: '/admin/systems',
+                href: appUrl('/admin/systems'),
                 icon: Settings2,
                 permission: 'systems.manage',
             },
             {
                 title: 'Announcements',
-                href: '/admin/announcements',
+                href: appUrl('/admin/announcements'),
                 icon: Megaphone,
                 permission: 'announcements.manage',
             },
             {
                 title: 'Calendar',
-                href: '/admin/calendar',
+                href: appUrl('/admin/calendar'),
                 icon: Calendar,
                 permission: 'announcements.manage',
             },
             {
                 title: 'Audit logs',
-                href: '/admin/audit-logs',
+                href: appUrl('/admin/audit-logs'),
                 icon: ScrollText,
                 permission: 'audit.view',
             },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { MegaphoneIcon as Megaphone } from 'dafyn/vue';
 import ConfirmAction from '@/components/ConfirmAction.vue';
@@ -11,7 +12,9 @@ import type { Paginated } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Announcements', href: '/admin/announcements' }],
+        breadcrumbs: [
+            { title: 'Announcements', href: appUrl('/admin/announcements') },
+        ],
     },
 });
 
@@ -36,7 +39,7 @@ const state = (a: Row) => {
 };
 
 const destroy = (id: number, done: () => void) =>
-    router.delete(`/admin/announcements/${id}`, {
+    router.delete(appUrl(`/admin/announcements/${id}`), {
         preserveScroll: true,
         onFinish: done,
     });
@@ -54,7 +57,7 @@ const destroy = (id: number, done: () => void) =>
                 description="Publish announcements to the whole university. Employees see them under Updates."
             />
             <Button as-child
-                ><Link href="/admin/announcements/create"
+                ><Link :href="appUrl('/admin/announcements/create')"
                     >New announcement</Link
                 ></Button
             >
@@ -95,7 +98,11 @@ const destroy = (id: number, done: () => void) =>
                             <div class="flex justify-end gap-2">
                                 <Button variant="ghost" size="sm" as-child>
                                     <Link
-                                        :href="`/admin/announcements/${a.id}/edit`"
+                                        :href="
+                                            appUrl(
+                                                `/admin/announcements/${a.id}/edit`,
+                                            )
+                                        "
                                         >Edit</Link
                                     >
                                 </Button>

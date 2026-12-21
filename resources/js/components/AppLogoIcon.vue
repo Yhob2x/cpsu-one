@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import type { HTMLAttributes } from 'vue';
 
 defineOptions({
@@ -15,7 +16,7 @@ defineProps<Props>();
 <template>
     <!-- Official CPSU seal; source file is public/brand/cpsu-logo.bmp. -->
     <img
-        src="/brand/cpsu-logo.png"
+        :src="appUrl('/brand/cpsu-logo.png')"
         alt="Central Philippines State University seal"
         :class="['rounded-full object-contain', className]"
         v-bind="$attrs"

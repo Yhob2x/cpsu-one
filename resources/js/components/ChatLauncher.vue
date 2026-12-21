@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { usePage } from '@inertiajs/vue3';
 import { ChatsIcon as Chats, CloseIcon as Close } from 'dafyn/vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -8,7 +9,7 @@ import TeamsChat from '@/components/TeamsChat.vue';
 const page = usePage();
 const teams = computed(() => page.props.teams);
 // The full /chat page already shows everything.
-const onChatPage = computed(() => page.url.startsWith('/chat'));
+const onChatPage = computed(() => page.url.startsWith(appUrl('/chat')));
 
 const open = ref(false);
 const unread = ref(0);

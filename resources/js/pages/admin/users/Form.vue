@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -9,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import type { Options } from '@/types';
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Roles', href: '/admin/users' }] },
+    layout: { breadcrumbs: [{ title: 'Roles', href: appUrl('/admin/users') }] },
 });
 
 const props = defineProps<{
@@ -53,7 +54,7 @@ const details: [string, string | null][] = [
 
     <form
         class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 md:px-6"
-        @submit.prevent="form.put(`/admin/users/${user.id}`)"
+        @submit.prevent="form.put(appUrl(`/admin/users/${user.id}`))"
     >
         <Heading
             :title="user.name"
@@ -137,7 +138,7 @@ const details: [string, string | null][] = [
                 Save changes
             </Button>
             <Button variant="ghost" as-child
-                ><Link href="/admin/users">Cancel</Link></Button
+                ><Link :href="appUrl('/admin/users')">Cancel</Link></Button
             >
         </div>
     </form>

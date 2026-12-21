@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, router } from '@inertiajs/vue3';
 import {
     AppWindowIcon as AppWindow,
@@ -14,7 +15,7 @@ import type { SystemCard } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Services', href: '/systems' }],
+        breadcrumbs: [{ title: 'Services', href: appUrl('/systems') }],
     },
 });
 
@@ -36,7 +37,7 @@ const view = ref(
 
 const apply = useDebounceFn(() => {
     router.get(
-        '/systems',
+        appUrl('/systems'),
         {
             search: search.value || undefined,
             favorites: view.value === 'favorites' ? 1 : undefined,

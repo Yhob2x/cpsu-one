@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -10,7 +11,9 @@ import type { Options } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Announcements', href: '/admin/announcements' }],
+        breadcrumbs: [
+            { title: 'Announcements', href: appUrl('/admin/announcements') },
+        ],
     },
 });
 
@@ -51,8 +54,8 @@ const submit = () => {
     }));
 
     return props.announcement
-        ? payload.put(`/admin/announcements/${props.announcement.id}`)
-        : payload.post('/admin/announcements');
+        ? payload.put(appUrl(`/admin/announcements/${props.announcement.id}`))
+        : payload.post(appUrl('/admin/announcements'));
 };
 </script>
 
@@ -131,7 +134,9 @@ const submit = () => {
                 >Save announcement</Button
             >
             <Button variant="ghost" as-child
-                ><Link href="/admin/announcements">Cancel</Link></Button
+                ><Link :href="appUrl('/admin/announcements')"
+                    >Cancel</Link
+                ></Button
             >
         </div>
     </form>

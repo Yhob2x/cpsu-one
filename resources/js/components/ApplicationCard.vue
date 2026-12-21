@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Link, router } from '@inertiajs/vue3';
 import { useElementSize } from '@vueuse/core';
 import { ArrowUpRightIcon as ArrowUpRight, StarIcon as Star } from 'dafyn/vue';
@@ -24,7 +25,7 @@ const loaded = ref(false);
 const saving = ref(false);
 const toggleFavorite = () =>
     router.post(
-        `/systems/${props.system.id}/favorite`,
+        appUrl(`/systems/${props.system.id}/favorite`),
         {},
         {
             preserveScroll: true,
@@ -66,7 +67,7 @@ const toggleFavorite = () =>
             <!-- Read-only thumbnail of the system's plain page (no sign-in link, not a launch). -->
             <iframe
                 v-if="hasPreview"
-                :src="`/systems/${system.id}/preview`"
+                :src="appUrl(`/systems/${system.id}/preview`)"
                 :title="`Preview of ${system.name}`"
                 loading="lazy"
                 tabindex="-1"

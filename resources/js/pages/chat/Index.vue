@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import TeamsChat from '@/components/TeamsChat.vue';
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Messages', href: '/chat' }] },
+    layout: { breadcrumbs: [{ title: 'Messages', href: appUrl('/chat') }] },
 });
 
 defineProps<{

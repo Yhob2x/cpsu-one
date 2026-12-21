@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { ScrollIcon as ScrollText } from 'dafyn/vue';
@@ -12,7 +13,9 @@ import type { Paginated } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Audit logs', href: '/admin/audit-logs' }],
+        breadcrumbs: [
+            { title: 'Audit logs', href: appUrl('/admin/audit-logs') },
+        ],
     },
 });
 
@@ -40,7 +43,7 @@ watch(
     search,
     useDebounceFn(() => {
         router.get(
-            '/admin/audit-logs',
+            appUrl('/admin/audit-logs'),
             { type: props.type, search: search.value || undefined },
             { preserveState: true, replace: true },
         );
@@ -68,7 +71,7 @@ const tabClass = (active: boolean) =>
 
         <nav class="flex gap-4 border-b" aria-label="Log type">
             <Link
-                href="/admin/audit-logs?type=activity"
+                :href="appUrl('/admin/audit-logs?type=activity')"
                 class="-mb-px inline-flex min-h-10 items-center border-b-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset pointer-coarse:min-h-12"
                 :class="tabClass(type === 'activity')"
                 :aria-current="type === 'activity' ? 'page' : undefined"
@@ -76,7 +79,7 @@ const tabClass = (active: boolean) =>
                 Activity
             </Link>
             <Link
-                href="/admin/audit-logs?type=logins"
+                :href="appUrl('/admin/audit-logs?type=logins')"
                 class="-mb-px inline-flex min-h-10 items-center border-b-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset pointer-coarse:min-h-12"
                 :class="tabClass(type === 'logins')"
                 :aria-current="type === 'logins' ? 'page' : undefined"

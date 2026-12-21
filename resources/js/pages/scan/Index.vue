@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head } from '@inertiajs/vue3';
 import {
     CameraOffIcon as CameraOff,
@@ -28,7 +29,7 @@ import { Spinner } from '@/components/ui/spinner';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Scan', href: '/scan' }],
+        breadcrumbs: [{ title: 'Scan', href: appUrl('/scan') }],
         hideMobileHeader: true,
     },
 });
@@ -153,7 +154,7 @@ async function loadQr() {
     if (qr.value) return;
     qrError.value = null;
     try {
-        const res = await fetch('/my/qr', {
+        const res = await fetch(appUrl('/my/qr'), {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
         });
@@ -275,7 +276,11 @@ const takeEnrolShot = async () => {
         const check = new FormData();
         check.append('image', shot, 'face.jpg');
         check.append('pose', step.value.pose);
-        const quality = await call('POST', '/face/quality-check', check);
+        const quality = await call(
+            'POST',
+            appUrl('/face/quality-check'),
+            check,
+        );
         if (!quality) return;
         if (!quality.ok) {
             hint.value = quality.message;
@@ -290,7 +295,7 @@ const takeEnrolShot = async () => {
             body.append('images[]', s, `face${i + 1}.jpg`);
             body.append('poses[]', POSES[i].pose);
         });
-        const done = await call('POST', '/face/enroll', body);
+        const done = await call('POST', appUrl('/face/enroll'), body);
         if (done) {
             registered.value = true;
             enrolling.value = false;
@@ -316,7 +321,7 @@ const verify = async () => {
         busy.value = true;
         const body = new FormData();
         body.append('image', shot, 'face.jpg');
-        const data = await call('POST', '/face/verify', body);
+        const data = await call('POST', appUrl('/face/verify'), body);
         if (data) result.value = data;
     } catch {
         toast.error('The picture could not be taken. Try again.');
@@ -327,7 +332,7 @@ const verify = async () => {
 
 const remove = async () => {
     busy.value = true;
-    const done = await call('DELETE', '/face');
+    const done = await call('DELETE', appUrl('/face'));
     busy.value = false;
     confirmRemove.value = false;
     if (done) {

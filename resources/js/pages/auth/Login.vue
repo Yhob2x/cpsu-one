@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Form, Head, usePage } from '@inertiajs/vue3';
 import { ChevronRightIcon, ShieldCheckIcon } from 'dafyn/vue';
 import { useEventListener } from '@vueuse/core';
@@ -61,7 +62,7 @@ useEventListener(window, 'pageshow', () => (redirecting.value = false));
 
     <template v-if="googleLogin">
         <a
-            href="/auth/google/redirect"
+            :href="appUrl('/auth/google/redirect')"
             :aria-disabled="redirecting"
             :aria-busy="redirecting"
             class="group relative flex h-12 w-full items-center justify-center rounded-xl border bg-background px-12 font-semibold shadow-xs transition hover:border-primary/40 hover:bg-brand-soft/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.99] aria-disabled:pointer-events-none aria-disabled:opacity-70"

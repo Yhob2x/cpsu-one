@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeftIcon as ArrowLeft } from 'dafyn/vue';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -6,7 +7,7 @@ import type { AnnouncementSummary } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Updates', href: '/announcements' }],
+        breadcrumbs: [{ title: 'Updates', href: appUrl('/announcements') }],
     },
 });
 
@@ -34,7 +35,7 @@ const formatDate = (iso: string | null) =>
         class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 md:px-6"
     >
         <Link
-            href="/announcements"
+            :href="appUrl('/announcements')"
             class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
             <ArrowLeft class="size-4" aria-hidden="true" /> All updates

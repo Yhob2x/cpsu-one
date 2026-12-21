@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Link } from '@inertiajs/vue3';
 import StatusBadge from '@/components/StatusBadge.vue';
 import type { AnnouncementSummary } from '@/types';
@@ -17,7 +18,7 @@ const formatDate = (iso: string | null) =>
 
 <template>
     <Link
-        :href="`/announcements/${announcement.id}`"
+        :href="appUrl(`/announcements/${announcement.id}`)"
         class="block min-w-0 rounded-2xl bg-muted/60 p-4 transition-[background-color,scale] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98]"
     >
         <div class="flex items-center gap-2">

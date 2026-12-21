@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     CalendarIcon as Calendar,
@@ -21,7 +22,7 @@ import {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Calendar', href: '/admin/calendar' }],
+        breadcrumbs: [{ title: 'Calendar', href: appUrl('/admin/calendar') }],
     },
 });
 
@@ -52,7 +53,7 @@ const upload = () => {
     }
     importForm.year = props.year;
     importForm.file = file;
-    importForm.post('/admin/calendar/import', {
+    importForm.post(appUrl('/admin/calendar/import'), {
         preserveScroll: true,
         onFinish: () => {
             if (fileInput.value) {
@@ -63,7 +64,7 @@ const upload = () => {
 };
 
 const destroy = (id: number, done: () => void) =>
-    router.delete(`/admin/calendar/${id}`, {
+    router.delete(appUrl(`/admin/calendar/${id}`), {
         preserveScroll: true,
         onFinish: done,
     });
@@ -104,7 +105,7 @@ const destroy = (id: number, done: () => void) =>
                         }}
                     </Button>
                     <Button as-child
-                        ><Link href="/admin/calendar/create"
+                        ><Link :href="appUrl('/admin/calendar/create')"
                             >New entry</Link
                         ></Button
                     >
@@ -122,7 +123,7 @@ const destroy = (id: number, done: () => void) =>
         <div class="flex items-center gap-1">
             <Button variant="ghost" size="icon" as-child>
                 <Link
-                    :href="`/admin/calendar?year=${year - 1}`"
+                    :href="appUrl(`/admin/calendar?year=${year - 1}`)"
                     :aria-label="`Year ${year - 1}`"
                 >
                     <ChevronLeft class="size-5" aria-hidden="true" />
@@ -133,7 +134,7 @@ const destroy = (id: number, done: () => void) =>
             </p>
             <Button variant="ghost" size="icon" as-child>
                 <Link
-                    :href="`/admin/calendar?year=${year + 1}`"
+                    :href="appUrl(`/admin/calendar?year=${year + 1}`)"
                     :aria-label="`Year ${year + 1}`"
                 >
                     <ChevronRight class="size-5" aria-hidden="true" />
@@ -181,7 +182,11 @@ const destroy = (id: number, done: () => void) =>
                                             as-child
                                         >
                                             <Link
-                                                :href="`/admin/calendar/${e.id}/edit`"
+                                                :href="
+                                                    appUrl(
+                                                        `/admin/calendar/${e.id}/edit`,
+                                                    )
+                                                "
                                                 >Edit
                                                 <span class="sr-only">{{
                                                     e.title

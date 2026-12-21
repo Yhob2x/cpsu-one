@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Deferred, Head, usePoll } from '@inertiajs/vue3';
 import { MegaphoneIcon as Megaphone } from 'dafyn/vue';
 import AnnouncementCard from '@/components/AnnouncementCard.vue';
@@ -12,7 +13,7 @@ import type { AnnouncementSummary, Paginated } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Updates', href: '/announcements' }],
+        breadcrumbs: [{ title: 'Updates', href: appUrl('/announcements') }],
     },
 });
 

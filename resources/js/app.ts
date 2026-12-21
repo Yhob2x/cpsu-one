@@ -1,3 +1,4 @@
+import { appUrl } from '@/lib/url';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -42,6 +43,6 @@ initializeFlashToast();
 // PWA: production only, so the dev server's hot reload is never cached.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
     window.addEventListener('load', () => {
-        void navigator.serviceWorker.register('/sw.js');
+        void navigator.serviceWorker.register(appUrl('/sw.js'));
     });
 }

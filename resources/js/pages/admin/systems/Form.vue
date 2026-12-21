@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useClipboard } from '@vueuse/core';
 import { KeyIcon } from 'dafyn/vue';
@@ -15,7 +16,9 @@ import type { Options } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'System directory', href: '/admin/systems' }],
+        breadcrumbs: [
+            { title: 'System directory', href: appUrl('/admin/systems') },
+        ],
     },
 });
 
@@ -72,13 +75,13 @@ const accessForm = useForm({ email: '' });
 
 const submit = () =>
     props.system
-        ? form.put(`/admin/systems/${props.system.id}`, {
+        ? form.put(appUrl(`/admin/systems/${props.system.id}`), {
               preserveScroll: true,
           })
-        : form.post('/admin/systems');
+        : form.post(appUrl('/admin/systems'));
 
 const grant = () =>
-    accessForm.post(`/admin/systems/${props.system!.id}/access`, {
+    accessForm.post(appUrl(`/admin/systems/${props.system!.id}/access`), {
         preserveScroll: true,
         onSuccess: () => accessForm.reset(),
     });
@@ -90,7 +93,7 @@ const { copy: copyKey, copied: copiedKey } = useClipboard();
 
 const generateSecret = (done: () => void) =>
     router.post(
-        `/admin/systems/${props.system!.id}/sso-secret`,
+        appUrl(`/admin/systems/${props.system!.id}/sso-secret`),
         {},
         {
             preserveScroll: true,
@@ -102,17 +105,20 @@ const generateSecret = (done: () => void) =>
     );
 
 const removeSecret = (done: () => void) =>
-    router.delete(`/admin/systems/${props.system!.id}/sso-secret`, {
+    router.delete(appUrl(`/admin/systems/${props.system!.id}/sso-secret`), {
         preserveScroll: true,
         onSuccess: () => (newSecret.value = null),
         onFinish: done,
     });
 
 const revoke = (userId: number, done: () => void) =>
-    router.delete(`/admin/systems/${props.system!.id}/access/${userId}`, {
-        preserveScroll: true,
-        onFinish: done,
-    });
+    router.delete(
+        appUrl(`/admin/systems/${props.system!.id}/access/${userId}`),
+        {
+            preserveScroll: true,
+            onFinish: done,
+        },
+    );
 </script>
 
 <template>
@@ -260,7 +266,7 @@ const revoke = (userId: number, done: () => void) =>
                     system ? 'Save changes' : 'Register system'
                 }}</Button>
                 <Button variant="ghost" as-child
-                    ><Link href="/admin/systems">Back</Link></Button
+                    ><Link :href="appUrl('/admin/systems')">Back</Link></Button
                 >
             </div>
         </form>

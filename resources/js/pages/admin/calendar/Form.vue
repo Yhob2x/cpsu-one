@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -11,7 +12,7 @@ import type { Options } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Calendar', href: '/admin/calendar' }],
+        breadcrumbs: [{ title: 'Calendar', href: appUrl('/admin/calendar') }],
     },
 });
 
@@ -31,8 +32,8 @@ const submit = () => {
     }));
 
     return props.event
-        ? payload.put(`/admin/calendar/${props.event.id}`)
-        : payload.post('/admin/calendar');
+        ? payload.put(appUrl(`/admin/calendar/${props.event.id}`))
+        : payload.post(appUrl('/admin/calendar'));
 };
 </script>
 
@@ -96,7 +97,7 @@ const submit = () => {
                 >Save entry</Button
             >
             <Button variant="ghost" as-child
-                ><Link href="/admin/calendar">Cancel</Link></Button
+                ><Link :href="appUrl('/admin/calendar')">Cancel</Link></Button
             >
         </div>
     </form>

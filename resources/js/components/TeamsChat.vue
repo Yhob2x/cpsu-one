@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '@/lib/url';
 import { usePage } from '@inertiajs/vue3';
 import {
     ArrowLeftIcon as ArrowLeft,
@@ -140,7 +141,7 @@ const load = async (parts: string, read = false) => {
         const q = new URLSearchParams({ parts });
         if (selected.value) q.set('chat', selected.value);
         if (read) q.set('read', '1');
-        const res = await api(`/chat/feed?${q}`);
+        const res = await api(appUrl(`/chat/feed?${q}`));
         if (!res.ok) return;
         const data: Feed = await res.json();
         connected.value = data.connected;
@@ -190,7 +191,7 @@ const open = (c: Chat) => {
         history.replaceState(
             history.state,
             '',
-            `/chat?chat=${encodeURIComponent(c.id)}`,
+            appUrl(`/chat?chat=${encodeURIComponent(c.id)}`),
         );
     load('messages', true).finally(() => (loadingMessages.value = false));
     nextTick(() => box.value?.focus());
@@ -198,11 +199,11 @@ const open = (c: Chat) => {
 const back = () => {
     cancelEdit();
     selected.value = null;
-    if (!panel.value) history.replaceState(history.state, '', '/chat');
+    if (!panel.value) history.replaceState(history.state, '', appUrl('/chat'));
 };
 
 const disconnect = async () => {
-    await api('/chat/connect', { method: 'DELETE' });
+    await api(appUrl('/chat/connect'), { method: 'DELETE' });
     connected.value = false;
     chats.value = [];
     selected.value = null;
@@ -218,11 +219,14 @@ const chatAction = async (c: Chat, action: 'read' | 'unread' | 'hide') => {
     // An open chat counts as read, and a hidden one is gone: leave it.
     if (action !== 'read' && selected.value === c.id) back();
     try {
-        const res = await api(`/chat/${encodeURIComponent(c.id)}/action`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action }),
-        });
+        const res = await api(
+            appUrl(`/chat/${encodeURIComponent(c.id)}/action`),
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action }),
+            },
+        );
         if (!res.ok) throw new Error();
     } catch {
         c.unread = before.unread;
@@ -277,7 +281,9 @@ watch(search, (value) => {
     searchingPeople.value = true;
     peopleTimer = window.setTimeout(async () => {
         try {
-            const res = await api(`/chat/people?${new URLSearchParams({ q })}`);
+            const res = await api(
+                appUrl(`/chat/people?${new URLSearchParams({ q })}`),
+            );
             const data = await res.json().catch(() => ({}));
             if (q === peopleQuery) people.value = data.people ?? [];
         } catch {
@@ -297,7 +303,7 @@ const startWith = async (p: Person) => {
     starting.value = p.id;
     error.value = null;
     try {
-        const res = await api('/chat/start', {
+        const res = await api(appUrl('/chat/start'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ person: p.id }),
@@ -336,11 +342,13 @@ const startWith = async (p: Person) => {
 // --- Profile photos: served by CPSU ONE (/chat/photo/{id}); initials show until one loads, or when there is none ---
 const noPhoto = reactive(new Set<string>());
 const photoUrl = (id: string | null) =>
-    id && !noPhoto.has(id) ? `/chat/photo/${id}` : null;
+    id && !noPhoto.has(id) ? appUrl(`/chat/photo/${id}`) : null;
 
 // --- Pasted pictures: loaded through CPSU ONE (/chat/image); one that fails shows "open in Teams" instead ---
 const imageUrl = (messageId: string, content: string) =>
-    `/chat/image?${new URLSearchParams({ chat: selected.value ?? '', message: messageId, content })}`;
+    appUrl(
+        `/chat/image?${new URLSearchParams({ chat: selected.value ?? '', message: messageId, content })}`,
+    );
 const brokenImages = reactive(new Set<string>());
 // The picture open in the in-app viewer.
 const viewing = ref<{ src: string; alt: string } | null>(null);
@@ -473,7 +481,9 @@ const saveEdit = async () => {
     sendError.value = null;
     try {
         const res = await api(
-            `/chat/${encodeURIComponent(selected.value)}/messages/${encodeURIComponent(m.id)}`,
+            appUrl(
+                `/chat/${encodeURIComponent(selected.value)}/messages/${encodeURIComponent(m.id)}`,
+            ),
             {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
@@ -507,7 +517,9 @@ const deleteMessage = async () => {
     deleteBusy.value = true;
     try {
         const res = await api(
-            `/chat/${encodeURIComponent(selected.value)}/messages/${encodeURIComponent(m.id)}`,
+            appUrl(
+                `/chat/${encodeURIComponent(selected.value)}/messages/${encodeURIComponent(m.id)}`,
+            ),
             { method: 'DELETE' },
         );
         const data = await res.json().catch(() => ({}));
@@ -537,7 +549,7 @@ const send = async () => {
     files.value.forEach((f) => body.append('files[]', f));
     try {
         const res = await api(
-            `/chat/${encodeURIComponent(selected.value)}/messages`,
+            appUrl(`/chat/${encodeURIComponent(selected.value)}/messages`),
             { method: 'POST', body },
         );
         const data = await res.json().catch(() => ({}));
@@ -682,7 +694,9 @@ const softBg = computed(() =>
                     class="w-full"
                 >
                     <Button as-child class="mt-2">
-                        <a href="/chat/connect">Connect Microsoft Teams</a>
+                        <a :href="appUrl('/chat/connect')"
+                            >Connect Microsoft Teams</a
+                        >
                     </Button>
                 </EmptyState>
             </div>
