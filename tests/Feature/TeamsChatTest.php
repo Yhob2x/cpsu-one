@@ -358,4 +358,65 @@ class TeamsChatTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    private function messageUrl(string $id = '1700000000000'): string
+    {
+        return '/chat/'.urlencode(self::CHAT).'/messages/'.$id;
+    }
+
+    public function test_editing_your_message_keeps_its_files_and_sends_escaped_text()
+    {
+        Http::fake([
+            'graph.microsoft.com/v1.0/chats/*/messages/1700000000000' => Http::sequence()
+                ->push(['id' => '1700000000000', 'from' => ['user' => ['id' => 'me-id']], 'body' => ['content' => 'old<attachment id="g1"></attachment>'],
+                    'attachments' => [['id' => 'g1', 'contentType' => 'reference', 'contentUrl' => 'https://cpsu.sharepoint.com/f', 'name' => 'f.pdf', 'thumbnailUrl' => null]]])
+                ->push(null, 204),
+        ]);
+
+        $this->actingAs($this->connectedUser())->patchJson($this->messageUrl(), ['text' => "New <b>text</b>\nline 2"])->assertOk();
+
+        Http::assertSent(fn ($request) => $request->method() === 'PATCH'
+            && $request['body']['content'] === 'New &lt;b&gt;text&lt;/b&gt;<br>'."\n".'line 2<attachment id="g1"></attachment>'
+            && $request['attachments'] === [['id' => 'g1', 'contentType' => 'reference', 'contentUrl' => 'https://cpsu.sharepoint.com/f', 'name' => 'f.pdf']]);
+    }
+
+    public function test_others_messages_and_messages_with_pictures_cannot_be_edited()
+    {
+        Http::fake(['graph.microsoft.com/v1.0/chats/*/messages/*' => Http::sequence()
+            ->push(['id' => '1', 'from' => ['user' => ['id' => 'someone-else']], 'body' => ['content' => 'hi']])
+            ->push(['id' => '1', 'from' => ['user' => ['id' => 'me-id']], 'body' => ['content' => '<img src="https://graph.microsoft.com/v1.0/chats/x/messages/1/hostedContents/abc/$value">']]),
+        ]);
+        $this->actingAs($this->connectedUser());
+
+        $this->patchJson($this->messageUrl(), ['text' => 'x'])->assertStatus(422)->assertJson(['message' => 'You can only edit your own messages.']);
+        $this->patchJson($this->messageUrl(), ['text' => 'x'])->assertStatus(422);
+        Http::assertNotSent(fn ($request) => $request->method() === 'PATCH');
+    }
+
+    public function test_deleting_your_message_soft_deletes_it_and_others_messages_are_refused()
+    {
+        Http::fake(['graph.microsoft.com/v1.0/users/me-id/chats/*/messages/*/softDelete' => Http::sequence()
+            ->push(null, 204)
+            ->push(['error' => ['code' => 'Forbidden']], 403),
+        ]);
+        $this->actingAs($this->connectedUser());
+
+        $this->deleteJson($this->messageUrl())->assertOk();
+        $this->deleteJson($this->messageUrl())->assertForbidden()->assertJson(['message' => 'You can only change your own messages.']);
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request->url() === 'https://graph.microsoft.com/v1.0/users/me-id/chats/'.rawurlencode(self::CHAT).'/messages/1700000000000/softDelete');
+    }
+
+    public function test_edit_and_delete_refuse_bad_ids_and_empty_text()
+    {
+        Http::fake();
+        $this->actingAs($this->connectedUser());
+
+        $this->deleteJson('/chat/'.urlencode(self::CHAT).'/messages/abc')->assertNotFound();
+        $this->patchJson('/chat/not-a-chat/messages/1', ['text' => 'x'])->assertNotFound();
+        $this->patchJson($this->messageUrl(), ['text' => ''])->assertUnprocessable();
+
+        Http::assertNothingSent();
+    }
 }

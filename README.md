@@ -56,6 +56,23 @@ Edit `.env`. The CPSU-specific settings, also documented in `config/cpsu.php`:
 - Never commit `.env`.
 - Production values (`APP_DEBUG=false`, `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, mail relay) are covered in [docs/13](docs/13-DEPLOYMENT-GUIDE.md).
 
+### FaceID (face registration and verification)
+
+Scan → Face lets employees register their face (with consent) and check it 1:1 against their employee ID, through the university's FaceID service.
+
+| Variable          | Meaning                                                                         |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `FACEID_BASE_URL` | FaceID API, e.g. `http://172.16.126.212:8000/v2`                                |
+| `FACEID_API_KEY`  | Secret key: FaceID dashboard → **API Keys**. Server only; never commit or share |
+| `FACEID_TIMEOUT`  | Seconds per request (default 15)                                                |
+
+- After changing them: `php artisan config:clear`, then `php artisan faceid:check` (checks `/health` and one authenticated call).
+- Without a key the Face tab says "not connected yet" and nothing is sent.
+- The browser never calls FaceID: pictures go to `/face/*` (`FaceIdController`), which calls FaceID with the key (`App\Integrations\FaceId\FaceIdService`).
+- `person_id` is the employee ID (`EMP0463`). Consent and registration state are kept in `face_enrollments`; pictures are never stored.
+- A face match is not proof that a live person is present (FaceID has no anti-spoofing enabled). For sensitive actions, combine it with another factor.
+- The camera only works on `https://` (or `localhost`).
+
 ## Database setup
 
 **MySQL:**

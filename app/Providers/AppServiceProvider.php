@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Integrations\FaceId\FaceIdService;
 use App\Models\LoginLog;
 use App\Models\User;
 use App\Services\HrisEmployeeCheck;
@@ -25,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Reads services.faceid.* on every call, so one instance is safe.
+        $this->app->singleton(FaceIdService::class);
     }
 
     /**

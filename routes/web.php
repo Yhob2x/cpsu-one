@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeQrController;
+use App\Http\Controllers\FaceIdController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\ScanController;
@@ -49,8 +50,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('help', HelpController::class)->name('help');
     Route::get('my/qr', EmployeeQrController::class)->name('my.qr');
-    Route::get('scan', [ScanController::class, 'index'])->name('scan');
-    Route::post('scan/face', [ScanController::class, 'face'])->middleware('throttle:20,1')->name('scan.face');
+    Route::get('scan', ScanController::class)->name('scan');
+
+    // FaceID: the signed-in employee's own face (FaceIdController); FaceID itself is only called from the server.
+    Route::controller(FaceIdController::class)->prefix('face')->name('face.')->group(function () {
+        Route::get('status', 'status')->middleware('throttle:30,1')->name('status');
+        Route::post('quality-check', 'qualityCheck')->middleware('throttle:60,1')->name('quality');
+        Route::post('enroll', 'enroll')->middleware('throttle:10,1')->name('enroll');
+        Route::post('verify', 'verify')->middleware('throttle:60,1')->name('verify');
+        Route::delete('/', 'destroy')->middleware('throttle:10,1')->name('destroy');
+    });
 
     // Messages: the employee's Microsoft Teams chats (Microsoft Graph, delegated).
     Route::controller(TeamsChatController::class)->prefix('chat')->name('chat.')->group(function () {
@@ -62,6 +71,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('start', 'start')->middleware('throttle:30,1')->name('start');
         Route::post('{chat}/messages', 'send')->middleware('throttle:30,1')->name('send');
         Route::post('{chat}/action', 'action')->middleware('throttle:60,1')->name('action');
+        Route::patch('{chat}/messages/{message}', 'editMessage')->middleware('throttle:30,1')->name('edit');
+        Route::delete('{chat}/messages/{message}', 'deleteMessage')->middleware('throttle:30,1')->name('delete');
         Route::get('connect', 'redirect')->name('connect');
         Route::get('connect/callback', 'callback')->name('callback');
         Route::delete('connect', 'disconnect')->name('disconnect');

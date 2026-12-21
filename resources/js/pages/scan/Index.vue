@@ -5,9 +5,17 @@ import {
     FaceScanIcon as FaceScan,
     QrCodeIcon as QrCode,
 } from 'dafyn/vue';
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -25,14 +33,21 @@ defineOptions({
     },
 });
 
-const props = defineProps<{ faceEnabled: boolean }>();
+const props = defineProps<{
+    face: {
+        enabled: boolean;
+        hasEmployeeId: boolean;
+        registered: boolean;
+        photoFallback: boolean;
+    };
+}>();
 
 type Mode = 'qr' | 'face';
-type FaceResult = {
+type VerifyResult = {
     matched: boolean;
-    name: string | null;
-    employee_id: string | null;
-    confidence: number | null;
+    score: number | null;
+    threshold: number | null;
+    reason: string | null;
 };
 
 const modes = [
@@ -42,10 +57,35 @@ const modes = [
 
 // QR mode shows the employee's own QR in the frame (no camera); only Face mode opens the camera.
 const mode = ref<Mode>('qr');
-const result = ref<FaceResult | null>(null);
 const video = useTemplateRef<HTMLVideoElement>('video');
 
-// --- Front camera, Face mode only. ---
+// --- Face state: register (consent → 3 pictures) or verify; FaceID is only called by our server (/face/*). ---
+const registered = ref(props.face.registered);
+const agreed = ref(false);
+const enrolling = ref(false); // consent given, taking pictures
+const shots = ref<Blob[]>([]);
+const POSES = [
+    { pose: 'front', hint: 'Look straight at the camera.' },
+    { pose: 'left', hint: 'Turn your head slightly to your left.' },
+    { pose: 'right', hint: 'Turn your head slightly to your right.' },
+] as const;
+const busy = ref(false);
+const hint = ref<string | null>(null); // guidance after a failed picture
+const result = ref<VerifyResult | null>(null);
+const confirmRemove = ref(false);
+
+const stage = computed(() => {
+    if (!props.face.enabled) return 'off';
+    if (!props.face.hasEmployeeId) return 'no-id';
+    if (enrolling.value) return 'enrol';
+    return registered.value ? 'verify' : 'consent';
+});
+const usesCamera = computed(
+    () => mode.value === 'face' && ['enrol', 'verify'].includes(stage.value),
+);
+const step = computed(() => POSES[shots.value.length] ?? POSES[0]);
+
+// --- Front camera, only while taking pictures. ---
 let stream: MediaStream | null = null;
 let startId = 0; // a newer start (mode switch, retry) wins over a slower older one
 const cameraError = ref<string | null>(null);
@@ -86,19 +126,30 @@ const startCamera = async () => {
         cameraReady.value = true;
     } catch (e) {
         if (run !== startId) return;
+        const name = (e as DOMException).name;
         cameraError.value =
-            (e as DOMException).name === 'NotAllowedError'
+            name === 'NotAllowedError'
                 ? 'Camera access is blocked. Allow the camera for this site in your browser settings, then try again.'
-                : 'The camera could not be opened. Close other apps using it, then try again.';
+                : name === 'NotFoundError'
+                  ? 'No camera was found on this device. Use a phone or a computer with a camera.'
+                  : 'The camera could not be opened. Close other apps using it, then try again.';
     }
 };
+
+watch(usesCamera, (on) => (on ? startCamera() : stopCamera()));
+onBeforeUnmount(stopCamera);
+watch(mode, (m) => {
+    hint.value = null;
+    if (m === 'qr') loadQr();
+});
+onMounted(loadQr);
 
 // --- My QR: same data as the QR card (/my/qr: employee ID only), loaded once. ---
 type Qr = { employee_id: string; name: string; svg: string };
 const qr = ref<Qr | null>(null);
 const qrError = ref<string | null>(null);
 
-const loadQr = async () => {
+async function loadQr() {
     if (qr.value) return;
     qrError.value = null;
     try {
@@ -115,16 +166,173 @@ const loadQr = async () => {
         qrError.value =
             'Your QR code could not be loaded. Check your connection.';
     }
+}
+
+// --- Pictures and server calls ---
+const xsrf = () =>
+    decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+
+/** A JPEG, longest side at most 960 px (FaceID: max 2 MB, 6 MP). */
+const toJpeg = async (
+    source: CanvasImageSource,
+    w: number,
+    h: number,
+): Promise<Blob> => {
+    const scale = Math.min(1, 960 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    c.getContext('2d')!.drawImage(source, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((r) =>
+        c.toBlob(r, 'image/jpeg', 0.85),
+    );
+    if (!blob) throw new Error('capture failed');
+    return blob;
 };
 
-const showMode = (m: Mode) => {
-    result.value = null;
-    if (m === 'face') {
-        startCamera();
-    } else {
-        stopCamera();
-        cameraError.value = null;
-        loadQr();
+// Local testing only (face.photoFallback): a computer without a camera picks a photo instead.
+const photoMode = ref(false);
+const photoInput = useTemplateRef<HTMLInputElement>('photo');
+let pickDone: ((file: File | null) => void) | null = null;
+const pickPhoto = () =>
+    new Promise<File | null>((resolve) => {
+        pickDone = resolve;
+        photoInput.value!.click();
+    });
+const onPhoto = (e: Event) => {
+    const input = e.target as HTMLInputElement;
+    pickDone?.(input.files?.[0] ?? null);
+    pickDone = null;
+    input.value = '';
+};
+const usePhotos = () => {
+    photoMode.value = true;
+    cameraError.value = null;
+};
+
+/** The next picture: the live frame, or a picked photo in photo mode (null = nothing picked). */
+const capture = async (): Promise<Blob | null> => {
+    if (!photoMode.value) {
+        const v = video.value!;
+        return toJpeg(v, v.videoWidth, v.videoHeight);
+    }
+    const file = await pickPhoto();
+    if (!file) return null;
+    const image = await createImageBitmap(file);
+    try {
+        return await toJpeg(image, image.width, image.height);
+    } finally {
+        image.close();
+    }
+};
+
+const canShoot = computed(
+    () => (cameraReady.value || photoMode.value) && !busy.value,
+);
+
+/** Sends to our /face/* routes; failures become a guidance message (retake) or a toast. */
+const call = async (method: string, url: string, body?: FormData) => {
+    try {
+        const res = await fetch(url, {
+            method,
+            body,
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) return data;
+        const message =
+            data.message ?? 'Face recognition did not answer. Try again.';
+        if (data.retake || res.status === 422) hint.value = message;
+        else toast.error(message);
+    } catch {
+        toast.error('Face recognition did not answer. Check your connection.');
+    }
+    return null;
+};
+
+const startEnrol = () => {
+    shots.value = [];
+    hint.value = null;
+    enrolling.value = true;
+};
+
+const cancelEnrol = () => {
+    enrolling.value = false;
+    agreed.value = false;
+    shots.value = [];
+    hint.value = null;
+};
+
+/** Enrolment: quality-check each picture first; after 3 good ones, register them. */
+const takeEnrolShot = async () => {
+    if (!canShoot.value) return;
+    hint.value = null;
+    try {
+        const shot = await capture();
+        if (!shot) return;
+        busy.value = true;
+        const check = new FormData();
+        check.append('image', shot, 'face.jpg');
+        check.append('pose', step.value.pose);
+        const quality = await call('POST', '/face/quality-check', check);
+        if (!quality) return;
+        if (!quality.ok) {
+            hint.value = quality.message;
+            return;
+        }
+        shots.value.push(shot);
+        if (shots.value.length < POSES.length) return;
+
+        const body = new FormData();
+        body.append('consent', '1');
+        shots.value.forEach((s, i) => {
+            body.append('images[]', s, `face${i + 1}.jpg`);
+            body.append('poses[]', POSES[i].pose);
+        });
+        const done = await call('POST', '/face/enroll', body);
+        if (done) {
+            registered.value = true;
+            enrolling.value = false;
+            agreed.value = false;
+            toast.success('Your face is registered.');
+        } else {
+            shots.value = []; // start the pictures again
+        }
+    } catch {
+        toast.error('The picture could not be taken. Try again.');
+    } finally {
+        busy.value = false;
+    }
+};
+
+/** One frame, one decision (FaceID: a non-match is a normal answer). */
+const verify = async () => {
+    if (!canShoot.value) return;
+    hint.value = null;
+    try {
+        const shot = await capture();
+        if (!shot) return;
+        busy.value = true;
+        const body = new FormData();
+        body.append('image', shot, 'face.jpg');
+        const data = await call('POST', '/face/verify', body);
+        if (data) result.value = data;
+    } catch {
+        toast.error('The picture could not be taken. Try again.');
+    } finally {
+        busy.value = false;
+    }
+};
+
+const remove = async () => {
+    busy.value = true;
+    const done = await call('DELETE', '/face');
+    busy.value = false;
+    confirmRemove.value = false;
+    if (done) {
+        registered.value = false;
+        toast.success('Your face data was removed.');
     }
 };
 
@@ -135,46 +343,8 @@ const corners = [
     '-right-1 -bottom-1 rounded-br-3xl border-r-4 border-b-4',
 ];
 
-onMounted(() => showMode(mode.value));
-onBeforeUnmount(stopCamera);
-watch(mode, showMode);
-
-// --- Face check: one still frame to the server, which calls the face recognition API. ---
-const checking = ref(false);
-const xsrf = () =>
-    decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
-
-const capture = async () => {
-    const v = video.value;
-    if (!v || !stream || checking.value) return;
-    checking.value = true;
-    try {
-        const still = document.createElement('canvas');
-        still.width = v.videoWidth;
-        still.height = v.videoHeight;
-        still.getContext('2d')!.drawImage(v, 0, 0);
-        const blob = await new Promise<Blob | null>((r) =>
-            still.toBlob(r, 'image/jpeg', 0.9),
-        );
-        if (!blob) throw new Error('capture failed');
-
-        const body = new FormData();
-        body.append('photo', blob, 'face.jpg');
-        const res = await fetch('/scan/face', {
-            method: 'POST',
-            body,
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) result.value = data;
-        else toast.error(data.message ?? 'The face check failed. Try again.');
-    } catch {
-        toast.error('The face check failed. Check your connection.');
-    } finally {
-        checking.value = false;
-    }
-};
+const linkButton =
+    'min-h-10 rounded-full px-3 text-sm text-white/85 underline-offset-4 hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 </script>
 
 <template>
@@ -186,7 +356,7 @@ const capture = async () => {
             aria-label="Scan"
         >
             <video
-                v-show="mode === 'face'"
+                v-show="usesCamera"
                 ref="video"
                 class="absolute inset-0 size-full -scale-x-100 object-cover"
                 autoplay
@@ -200,7 +370,13 @@ const capture = async () => {
                 class="absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-3 bg-linear-to-b from-black/70 to-transparent px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-10"
             >
                 <h1 class="text-base font-semibold">
-                    {{ mode === 'qr' ? 'My QR code' : 'Face check' }}
+                    {{
+                        mode === 'qr'
+                            ? 'My QR code'
+                            : stage === 'verify'
+                              ? 'Face check'
+                              : 'Register your face'
+                    }}
                 </h1>
                 <div
                     role="group"
@@ -287,9 +463,60 @@ const capture = async () => {
                 </p>
             </div>
 
-            <!-- Face mode: camera problem -->
+            <!-- Face: not available -->
             <div
-                v-else-if="cameraError"
+                v-else-if="stage === 'off' || stage === 'no-id'"
+                class="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center"
+            >
+                <FaceScan class="size-12 text-white/60" aria-hidden="true" />
+                <p class="max-w-xs text-sm text-white/90">
+                    {{
+                        stage === 'off'
+                            ? 'Face recognition is not connected yet. Ask the CPSU ONE administrators.'
+                            : 'Your account is not linked to an HRIS record yet, so it has no employee ID for face registration.'
+                    }}
+                </p>
+            </div>
+
+            <!-- Face: consent before anything is captured -->
+            <div
+                v-else-if="stage === 'consent'"
+                class="absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 rounded-2xl bg-background p-5 text-foreground shadow-xl"
+            >
+                <h2 class="flex items-center gap-2 font-semibold">
+                    <FaceScan class="size-5 text-primary" aria-hidden="true" />
+                    Face registration
+                </h2>
+                <ul
+                    class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted-foreground"
+                >
+                    <li>
+                        CPSU ONE takes 3 pictures of your face and sends them to
+                        the university's face recognition service, linked to
+                        your employee ID only.
+                    </li>
+                    <li>
+                        It keeps a face template there to check that it is you
+                        later. CPSU ONE does not keep the pictures.
+                    </li>
+                    <li>You can remove your face data here at any time.</li>
+                </ul>
+                <label class="mt-4 flex items-start gap-3 text-sm">
+                    <Checkbox v-model="agreed" class="mt-0.5" />
+                    I agree to register my face for identity checks in CPSU ONE.
+                </label>
+                <Button
+                    class="mt-4 w-full"
+                    :disabled="!agreed"
+                    @click="startEnrol"
+                >
+                    Start
+                </Button>
+            </div>
+
+            <!-- Face: camera problem -->
+            <div
+                v-else-if="cameraError && !photoMode"
                 class="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center"
                 role="alert"
             >
@@ -297,72 +524,155 @@ const capture = async () => {
                 <p class="max-w-xs text-sm text-white/90">
                     {{ cameraError }}
                 </p>
-                <Button variant="secondary" @click="startCamera">
-                    Try again
-                </Button>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <Button variant="secondary" @click="startCamera">
+                        Try again
+                    </Button>
+                    <Button
+                        v-if="props.face.photoFallback"
+                        variant="outline"
+                        class="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                        @click="usePhotos"
+                    >
+                        Use a photo instead
+                    </Button>
+                </div>
+                <p
+                    v-if="props.face.photoFallback"
+                    class="text-xs text-white/60"
+                >
+                    Photo upload is for local testing only.
+                </p>
             </div>
 
-            <!-- Face mode: oval guide -->
+            <!-- Face: oval guide and guidance -->
             <div
                 v-else
-                class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-6"
+                class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-5"
             >
                 <div
-                    class="h-80 w-60 rounded-[50%] border-4 shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-colors"
+                    class="h-72 w-56 rounded-[50%] border-4 shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-colors"
                     :class="
-                        checking
+                        busy
                             ? 'border-gold motion-safe:animate-pulse'
                             : 'border-white/80'
                     "
                     aria-hidden="true"
                 />
                 <p
-                    class="max-w-xs px-4 text-center text-sm text-white/90 drop-shadow"
+                    class="max-w-xs px-4 text-center text-sm drop-shadow"
+                    :class="
+                        hint
+                            ? 'rounded-xl bg-black/60 py-2 font-medium text-white'
+                            : 'text-white/90'
+                    "
                     aria-live="polite"
                 >
-                    <template v-if="!cameraReady">Opening the camera…</template>
-                    <template v-else-if="checking"
-                        >Checking your face…</template
+                    <template v-if="!cameraReady && !photoMode"
+                        >Opening the camera…</template
                     >
+                    <template v-else-if="hint">{{ hint }}</template>
+                    <template v-else-if="busy">Checking…</template>
+                    <template v-else-if="stage === 'enrol'">{{
+                        step.hint
+                    }}</template>
                     <template v-else
-                        >Fit your face in the oval, then tap Capture.</template
+                        >Fit your face in the oval, then tap Verify.</template
                     >
                 </p>
             </div>
 
-            <!-- Face mode: capture -->
+            <!-- Face: actions -->
             <div
-                v-if="mode === 'face'"
-                class="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-4 bg-linear-to-t from-black/70 to-transparent px-6 pt-12 pb-[calc(env(safe-area-inset-bottom)+6rem)] md:pb-6"
+                v-if="
+                    mode === 'face' && usesCamera && (!cameraError || photoMode)
+                "
+                class="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 bg-linear-to-t from-black/70 to-transparent px-6 pt-12 pb-[calc(env(safe-area-inset-bottom)+6rem)] md:pb-6"
             >
-                <p
-                    v-if="!props.faceEnabled"
-                    class="rounded-full bg-white/15 px-3 py-1 text-center text-xs text-white/90 backdrop-blur"
+                <!-- Progress: one dot per picture -->
+                <div
+                    v-if="stage === 'enrol'"
+                    class="flex gap-2"
+                    role="img"
+                    :aria-label="`Picture ${shots.length + 1} of ${POSES.length}`"
                 >
-                    Face recognition is not connected yet.
-                </p>
+                    <span
+                        v-for="(p, i) in POSES"
+                        :key="p.pose"
+                        class="h-1.5 w-8 rounded-full"
+                        :class="i < shots.length ? 'bg-gold' : 'bg-white/30'"
+                    />
+                </div>
+
                 <button
                     type="button"
                     class="group flex flex-col items-center gap-2 text-sm font-medium focus-visible:outline-none disabled:opacity-60"
-                    :disabled="!cameraReady || checking"
-                    @click="capture"
+                    :disabled="!canShoot"
+                    @click="stage === 'enrol' ? takeEnrolShot() : verify()"
                 >
                     <span
                         class="flex size-18 items-center justify-center rounded-full bg-white ring-4 ring-white/40 transition group-hover:ring-white/60 group-focus-visible:ring-ring group-active:scale-95"
                     >
-                        <Spinner v-if="checking" class="size-6 text-black" />
+                        <Spinner v-if="busy" class="size-6 text-black" />
                         <FaceScan
                             v-else
                             class="size-8 text-black"
                             aria-hidden="true"
                         />
                     </span>
-                    {{ checking ? 'Checking…' : 'Capture' }}
+                    {{
+                        busy
+                            ? 'Checking…'
+                            : stage === 'enrol'
+                              ? `${photoMode ? 'Choose photo' : 'Take picture'} ${shots.length + 1} of ${POSES.length}`
+                              : photoMode
+                                ? 'Choose photo to verify'
+                                : 'Verify'
+                    }}
                 </button>
+                <input
+                    v-if="props.face.photoFallback"
+                    ref="photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="hidden"
+                    @change="onPhoto"
+                    @cancel="onPhoto"
+                />
+
+                <div class="flex gap-1">
+                    <template v-if="stage === 'enrol'">
+                        <button
+                            type="button"
+                            :class="linkButton"
+                            @click="cancelEnrol"
+                        >
+                            Cancel
+                        </button>
+                    </template>
+                    <template v-else>
+                        <button
+                            type="button"
+                            :class="linkButton"
+                            @click="registered = false"
+                        >
+                            Register again
+                        </button>
+                        <button
+                            type="button"
+                            :class="linkButton"
+                            aria-haspopup="dialog"
+                            @click="confirmRemove = true"
+                        >
+                            Remove my face data
+                        </button>
+                    </template>
+                </div>
             </div>
         </section>
     </div>
 
+    <!-- Verification result -->
     <Dialog
         :open="result !== null"
         @update:open="(open: boolean) => !open && (result = null)"
@@ -370,36 +680,48 @@ const capture = async () => {
         <DialogContent v-if="result" class="gap-4 sm:max-w-sm">
             <DialogHeader class="text-left">
                 <DialogTitle>
-                    {{ result.matched ? 'Face matched' : 'No match found' }}
+                    {{ result.matched ? 'It’s you' : 'No match' }}
                 </DialogTitle>
                 <DialogDescription>
                     {{
                         result.matched
-                            ? 'The face recognition service found this person.'
-                            : 'Try again with your whole face in the oval and good light.'
+                            ? 'Your face matches your registered face.'
+                            : 'Your face did not match. Try again with your whole face in the oval and even light.'
                     }}
                 </DialogDescription>
             </DialogHeader>
-            <div
-                v-if="result.matched"
-                class="rounded-2xl bg-muted/60 px-4 py-3 text-center"
+            <p
+                v-if="result.score !== null"
+                class="rounded-xl bg-muted/60 px-3 py-2 text-center text-sm text-muted-foreground tabular-nums"
             >
-                <p class="text-lg font-bold">{{ result.name ?? '—' }}</p>
-                <p
-                    v-if="result.employee_id"
-                    class="mt-2 inline-block rounded-full bg-brand-soft px-3 py-0.5 text-sm font-bold text-primary tabular-nums"
-                >
-                    {{ result.employee_id }}
-                </p>
-                <p
-                    v-if="result.confidence !== null"
-                    class="mt-2 text-xs text-muted-foreground"
-                >
-                    {{ Math.round(result.confidence * 100) }}% confidence
-                </p>
-            </div>
+                Similarity {{ Math.round(result.score * 100) }}% (needs
+                {{ Math.round((result.threshold ?? 0) * 100) }}%)
+            </p>
             <DialogFooter class="flex-row justify-end">
-                <Button @click="result = null">Try again</Button>
+                <Button @click="result = null">Done</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <!-- Remove face data -->
+    <Dialog v-model:open="confirmRemove">
+        <DialogContent class="gap-4 sm:max-w-sm">
+            <DialogHeader class="text-left">
+                <DialogTitle>Remove your face data?</DialogTitle>
+                <DialogDescription>
+                    Your face template is deleted from the face recognition
+                    service and your consent is withdrawn. You can register
+                    again later.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogFooter class="flex-row justify-end gap-2">
+                <Button variant="outline" @click="confirmRemove = false">
+                    Cancel
+                </Button>
+                <Button variant="destructive" :disabled="busy" @click="remove">
+                    <Spinner v-if="busy" class="size-4" />
+                    Remove
+                </Button>
             </DialogFooter>
         </DialogContent>
     </Dialog>

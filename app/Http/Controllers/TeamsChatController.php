@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -107,6 +108,45 @@ class TeamsChatController extends Controller
             report($e);
 
             return response()->json(['message' => 'Teams could not be reached. Try again.'], 502);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Changes the text of one of the user's own messages. */
+    public function editMessage(Request $request, string $chat, string $message): JsonResponse
+    {
+        $this->ownMessageRoute($request, $chat, $message);
+        $text = $request->validate(['text' => ['required', 'string', 'max:4000']], ['text.required' => 'Type the new message.'])['text'];
+
+        return $this->changeMessage(fn () => $this->teams->editMessage($request->user(), $chat, $message, $text), 'Your message was not changed. Try again.');
+    }
+
+    /** Deletes one of the user's own messages. */
+    public function deleteMessage(Request $request, string $chat, string $message): JsonResponse
+    {
+        $this->ownMessageRoute($request, $chat, $message);
+
+        return $this->changeMessage(fn () => $this->teams->deleteMessage($request->user(), $chat, $message), 'Your message was not deleted. Try again.');
+    }
+
+    private function ownMessageRoute(Request $request, string $chat, string $message): void
+    {
+        abort_unless(TeamsChat::enabled() && TeamsChat::validChatId($chat) && TeamsChat::validMessageId($message)
+            && $request->user()->microsoft_token !== null, 404);
+    }
+
+    private function changeMessage(callable $change, string $failed): JsonResponse
+    {
+        try {
+            $change();
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (RequestException|ConnectionException|RuntimeException $e) {
+            report($e);
+            $denied = $e instanceof RequestException && $e->response->status() === 403;
+
+            return response()->json(['message' => $denied ? 'You can only change your own messages.' : $failed], $denied ? 403 : 502);
         }
 
         return response()->json(['ok' => true]);

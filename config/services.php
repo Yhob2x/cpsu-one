@@ -61,10 +61,11 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     ],
 
-    // Face check on the Scan page (App\Services\FaceRecognition). Empty URL = not connected.
-    'face_recognition' => [
-        'url' => env('FACE_RECOGNITION_URL'),
-        'key' => env('FACE_RECOGNITION_KEY'),
+    // FaceID (self-hosted face registration / verification), used by App\Services\FaceId\FaceIdService.
+    'faceid' => [
+        'base_url' => env('FACEID_BASE_URL'),
+        'key' => env('FACEID_API_KEY'),
+        'timeout' => env('FACEID_TIMEOUT', 15),
     ],
 
 ];

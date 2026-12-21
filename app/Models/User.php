@@ -57,6 +57,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasOne(EmployeeProfile::class);
     }
 
+    /** @return HasOne<FaceEnrollment, $this> */
+    public function faceEnrollment(): HasOne
+    {
+        return $this->hasOne(FaceEnrollment::class);
+    }
+
     /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany
     {

@@ -33,28 +33,53 @@ watch(onChatPage, (on) => on && (open.value = false));
 
 <template>
     <template v-if="teams.enabled && !onChatPage">
-        <!-- Panel: a floating window above the button (phones: full width with margins, above the bottom bar). -->
-        <div
-            v-if="mounted"
-            v-show="open"
-            ref="panelEl"
-            role="dialog"
-            aria-label="Messages"
-            class="fixed inset-x-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-50 flex h-[min(40rem,calc(100dvh-11rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] overflow-hidden rounded-2xl border border-border bg-background shadow-2xl md:inset-x-auto md:right-6 md:bottom-24 md:h-[min(40rem,calc(100dvh-8rem))] md:w-[25rem]"
-            @keydown.esc="close"
+        <!-- Phones: dim the page (bottom bar included); a tap outside closes. -->
+        <Transition
+            enter-active-class="transition-opacity duration-200 motion-reduce:transition-none"
+            leave-active-class="transition-opacity duration-150 motion-reduce:transition-none"
+            enter-from-class="opacity-0"
+            leave-to-class="opacity-0"
         >
-            <TeamsChat
-                variant="panel"
-                :active="open"
-                @close="close"
-                @unread="unread = $event"
+            <div
+                v-if="open"
+                class="fixed inset-0 z-[45] bg-black/40 md:hidden"
+                aria-hidden="true"
+                @click="close"
             />
-        </div>
+        </Transition>
+
+        <!-- Panel: a floating card. Phones: low on the screen over the bottom bar, the page top still visible.
+             md and up: a window above the button. -->
+        <Transition
+            enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+            leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
+            enter-from-class="translate-y-6 opacity-0 md:translate-y-2"
+            leave-to-class="translate-y-6 opacity-0 md:translate-y-2"
+        >
+            <div
+                v-if="mounted"
+                v-show="open"
+                ref="panelEl"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Messages"
+                class="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-50 flex h-[min(40rem,calc(100dvh-4.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] overflow-hidden rounded-3xl bg-background shadow-2xl ring-1 ring-border md:inset-x-auto md:right-6 md:bottom-24 md:h-[min(40rem,calc(100dvh-8rem))] md:w-[25rem] md:rounded-2xl"
+                @keydown.esc="close"
+            >
+                <TeamsChat
+                    variant="panel"
+                    :active="open"
+                    @close="close"
+                    @unread="unread = $event"
+                />
+            </div>
+        </Transition>
 
         <button
             ref="button"
             type="button"
             class="fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-black/20 transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 md:right-6 md:bottom-6"
+            :class="{ 'max-md:hidden': open }"
             :aria-expanded="open"
             :aria-label="
                 open

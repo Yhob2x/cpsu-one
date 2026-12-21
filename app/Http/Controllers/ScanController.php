@@ -2,36 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\FaceRecognition;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
-use Illuminate\Http\JsonResponse;
+use App\Integrations\FaceId\FaceIdService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The Scan page (bottom bar center button): the employee's QR and the face check. */
+/** The Scan page (bottom bar center button): the employee's QR and their face (FaceIdController). */
 class ScanController extends Controller
 {
-    public function index(FaceRecognition $face): Response
+    public function __invoke(Request $request, FaceIdService $faceId): Response
     {
-        return Inertia::render('scan/Index', ['faceEnabled' => $face->configured()]);
-    }
+        $user = $request->user();
 
-    public function face(Request $request, FaceRecognition $face): JsonResponse
-    {
-        $request->validate(['photo' => ['required', 'image', 'max:5120']]);
-
-        if (! $face->configured()) {
-            return response()->json(['message' => 'Face recognition is not connected yet. Ask the CPSU ONE administrators.'], 503);
-        }
-
-        try {
-            return response()->json($face->identify($request->file('photo')));
-        } catch (ConnectionException|RequestException $e) {
-            report($e);
-
-            return response()->json(['message' => 'The face recognition service did not answer. Try again.'], 502);
-        }
+        return Inertia::render('scan/Index', [
+            'face' => [
+                'enabled' => $faceId->configured(),
+                'hasEmployeeId' => $user->hris_employee_id !== null,
+                // Local record; GET /face/status asks FaceID itself.
+                'registered' => $user->faceEnrollment?->registered_at !== null,
+                // Local testing on a computer without a camera: pick photos instead. Never in production.
+                'photoFallback' => app()->environment('local'),
+            ],
+        ]);
     }
 }

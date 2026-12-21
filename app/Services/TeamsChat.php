@@ -8,6 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -42,6 +43,12 @@ class TeamsChat
     public static function validChatId(string $id): bool
     {
         return (bool) preg_match('/^19:[A-Za-z0-9_\-.:]+@(thread\.v2|unq\.gbl\.spaces|thread\.skype)$/', $id);
+    }
+
+    /** Teams chat message ids are numbers (milliseconds since 1970). */
+    public static function validMessageId(string $id): bool
+    {
+        return (bool) preg_match('/^\d{1,20}$/', $id);
     }
 
     /** Microsoft user ids are GUIDs; anything else is not passed to Graph. */
@@ -166,6 +173,7 @@ class TeamsChat
             'mine' => ($m['from']['user']['id'] ?? null) === $me,
             'text' => self::text((string) ($m['body']['content'] ?? '')),
             'at' => (string) ($m['createdDateTime'] ?? ''),
+            'edited' => ! empty($m['lastEditedDateTime']),
             // Shared files (OneDrive/SharePoint links); only https links are passed on.
             'files' => array_values(array_map(fn (array $a) => ['name' => (string) ($a['name'] ?? 'File'), 'url' => (string) $a['contentUrl']], array_filter(
                 (array) ($m['attachments'] ?? []),
@@ -302,6 +310,45 @@ class TeamsChat
                 'body' => ['contentType' => 'html', 'content' => $html],
                 'attachments' => $attachments,
             ]))->throw();
+    }
+
+    /**
+     * Changes the text of one of the user's own messages; its files stay attached.
+     * Messages with pasted pictures are refused: Teams would drop the pictures.
+     *
+     * @throws InvalidArgumentException not the user's message, or it has pictures
+     */
+    public function editMessage(User $user, string $chatId, string $messageId, string $text): void
+    {
+        $token = $this->accessToken($user);
+        $url = self::GRAPH.'/chats/'.rawurlencode($chatId).'/messages/'.rawurlencode($messageId);
+        $message = Http::withToken($token)->acceptJson()->timeout(10)->get($url)->throw()->json();
+
+        if (($message['from']['user']['id'] ?? null) !== ($user->microsoft_token['ms_user_id'] ?? null)) {
+            throw new InvalidArgumentException('You can only edit your own messages.');
+        }
+        if (self::hostedContentIds((string) ($message['body']['content'] ?? '')) !== []) {
+            throw new InvalidArgumentException('Messages with pictures can only be edited in the Teams app.');
+        }
+
+        $attachments = array_values(array_map(fn (array $a) => [
+            'id' => (string) $a['id'], 'contentType' => 'reference', 'contentUrl' => (string) $a['contentUrl'], 'name' => (string) ($a['name'] ?? 'File'),
+        ], array_filter((array) ($message['attachments'] ?? []), fn ($a) => is_array($a) && ($a['contentType'] ?? '') === 'reference' && isset($a['id'], $a['contentUrl']))));
+        $html = nl2br(e($text), false).implode('', array_map(fn (array $a) => '<attachment id="'.e($a['id']).'"></attachment>', $attachments));
+
+        Http::withToken($token)->acceptJson()->timeout(20)
+            ->patch($url, array_filter(['body' => ['contentType' => 'html', 'content' => $html], 'attachments' => $attachments]))
+            ->throw();
+    }
+
+    /** Deletes one of the user's own messages (Teams shows "This message has been deleted"); Graph refuses others' messages (403). */
+    public function deleteMessage(User $user, string $chatId, string $messageId): void
+    {
+        $me = (string) ($user->microsoft_token['ms_user_id'] ?? '');
+
+        Http::withToken($this->accessToken($user))->acceptJson()->timeout(10)
+            ->send('POST', self::GRAPH.'/users/'.rawurlencode($me).'/chats/'.rawurlencode($chatId).'/messages/'.rawurlencode($messageId).'/softDelete')
+            ->throw();
     }
 
     /** @return list<string> the other members' email addresses, to share an attachment with */

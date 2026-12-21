@@ -14,6 +14,8 @@ import {
     MailOpenIcon as MailOpen,
     MenuDotsIcon as MenuDots,
     PaperclipIcon as Paperclip,
+    PencilIcon as Pencil,
+    TrashIcon as Trash,
     PaperPlaneIcon as PaperPlane,
     SearchIcon as Search,
     UsersThreeIcon as UsersThree,
@@ -33,6 +35,9 @@ import {
     Dialog,
     DialogClose,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
@@ -67,6 +72,7 @@ type Message = {
     mine: boolean;
     text: string;
     at: string;
+    edited: boolean;
     files: { name: string; url: string }[];
     /** Ids of pictures pasted into the message (Graph hosted contents). */
     images: string[];
@@ -175,6 +181,7 @@ onMounted(() => {
 onBeforeUnmount(() => window.clearInterval(timer));
 
 const open = (c: Chat) => {
+    cancelEdit();
     selected.value = c.id;
     messages.value = [];
     loadingMessages.value = true;
@@ -189,6 +196,7 @@ const open = (c: Chat) => {
     nextTick(() => box.value?.focus());
 };
 const back = () => {
+    cancelEdit();
     selected.value = null;
     if (!panel.value) history.replaceState(history.state, '', '/chat');
 };
@@ -364,6 +372,7 @@ const grow = () => {
     box.value.style.height = `${Math.min(box.value.scrollHeight, 160)}px`;
 };
 const addFiles = (list: FileList | File[] | null | undefined) => {
+    if (editing.value) return; // an edit changes the text only
     sendError.value = null;
     for (const f of Array.from(list ?? [])) {
         if (files.value.length >= MAX_FILES) {
@@ -434,7 +443,92 @@ const insertEmoji = (emoji: string) => {
     });
 };
 
+// --- Edit and delete your own messages (Teams keeps files; messages with pasted pictures are edited in Teams) ---
+const editing = ref<Message | null>(null);
+const deleting = ref<Message | null>(null);
+const deleteBusy = ref(false);
+const canEdit = (m: Message) => m.mine && !!m.text && !m.images.length;
+
+function cancelEdit() {
+    if (!editing.value) return;
+    editing.value = null;
+    text.value = '';
+    sendError.value = null;
+    nextTick(grow);
+}
+const startEdit = (m: Message) => {
+    editing.value = m;
+    text.value = m.text;
+    files.value = [];
+    sendError.value = null;
+    nextTick(() => {
+        grow();
+        box.value?.focus();
+    });
+};
+const saveEdit = async () => {
+    const m = editing.value;
+    if (!m || !selected.value || !text.value.trim()) return;
+    sending.value = true;
+    sendError.value = null;
+    try {
+        const res = await api(
+            `/chat/${encodeURIComponent(selected.value)}/messages/${encodeURIComponent(m.id)}`,
+            {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text.value }),
+            },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            sendError.value =
+                data.errors?.text?.[0] ??
+                data.message ??
+                'Your message was not changed. Try again.';
+            return;
+        }
+        m.text = text.value.trim();
+        m.edited = true;
+        editing.value = null;
+        text.value = '';
+        nextTick(grow);
+        load('messages');
+    } catch {
+        sendError.value =
+            'Your message was not changed. Check your connection.';
+    } finally {
+        sending.value = false;
+    }
+};
+const deleteMessage = async () => {
+    const m = deleting.value;
+    if (!m || !selected.value) return;
+    deleteBusy.value = true;
+    try {
+        const res = await api(
+            `/chat/${encodeURIComponent(selected.value)}/messages/${encodeURIComponent(m.id)}`,
+            { method: 'DELETE' },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            error.value =
+                data.message ?? 'Your message was not deleted. Try again.';
+            return;
+        }
+        messages.value = messages.value.filter((x) => x.id !== m.id);
+        if (editing.value?.id === m.id) cancelEdit();
+        load('chats');
+    } catch {
+        error.value = 'Your message was not deleted. Check your connection.';
+    } finally {
+        deleteBusy.value = false;
+        deleting.value = null;
+    }
+};
+
 const send = async () => {
+    if (editing.value) return saveEdit();
     if (!selected.value || !canSend.value) return;
     sending.value = true;
     sendError.value = null;
@@ -470,6 +564,12 @@ const send = async () => {
 };
 // Enter sends; Shift+Enter starts a new line (and IME composition is left alone).
 const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && editing.value) {
+        e.preventDefault();
+        e.stopPropagation(); // Esc leaves editing, not the panel
+        cancelEdit();
+        return;
+    }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         send();
@@ -1021,7 +1121,7 @@ const softBg = computed(() =>
                             {{ m.day }}
                         </li>
                         <li
-                            class="flex max-w-[85%] items-end gap-2"
+                            class="group/msg flex max-w-[85%] items-end gap-2"
                             :class="[
                                 m.mine
                                     ? 'flex-row-reverse self-end'
@@ -1156,12 +1256,46 @@ const softBg = computed(() =>
                                     </span>
                                 </template>
                                 <span
-                                    v-if="m.last"
+                                    v-if="m.last || m.edited"
                                     class="mt-1 px-3 text-2xs text-muted-foreground"
-                                    aria-hidden="true"
-                                    >{{ m.time }}</span
+                                    >{{ m.last ? m.time : ''
+                                    }}{{ m.last && m.edited ? ' · ' : ''
+                                    }}{{ m.edited ? 'Edited' : '' }}</span
                                 >
                             </span>
+
+                            <!-- Your own messages: edit or delete (shown on hover/focus; always on touch screens). -->
+                            <DropdownMenu v-if="m.mine">
+                                <DropdownMenuTrigger as-child>
+                                    <button
+                                        type="button"
+                                        class="mb-5 flex size-8 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground opacity-0 transition-opacity group-focus-within/msg:opacity-100 group-hover/msg:opacity-100 hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100"
+                                        :class="focusRing"
+                                        :aria-label="`Options for your message sent ${m.time}`"
+                                    >
+                                        <MenuDots
+                                            class="size-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" class="w-44">
+                                    <DropdownMenuItem
+                                        v-if="canEdit(m)"
+                                        @select="startEdit(m)"
+                                    >
+                                        <Pencil aria-hidden="true" />
+                                        Edit
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        variant="destructive"
+                                        @select="deleting = m"
+                                    >
+                                        <Trash aria-hidden="true" />
+                                        Delete
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </li>
                     </template>
                     <li
@@ -1189,6 +1323,31 @@ const softBg = computed(() =>
                                 : 'border-border'
                         "
                     >
+                        <div
+                            v-if="editing"
+                            class="flex items-center gap-2 border-b border-border py-1.5 pr-1.5 pl-3 text-xs"
+                        >
+                            <Pencil
+                                class="size-3.5 shrink-0 text-primary"
+                                aria-hidden="true"
+                            />
+                            <span class="min-w-0 flex-1 truncate">
+                                <span class="font-semibold text-primary"
+                                    >Editing message</span
+                                >
+                                <span class="text-muted-foreground">
+                                    · Enter to save, Esc to cancel</span
+                                >
+                            </span>
+                            <button
+                                type="button"
+                                :class="[iconButton, 'size-8']"
+                                aria-label="Cancel editing"
+                                @click="cancelEdit"
+                            >
+                                <Close class="size-4" aria-hidden="true" />
+                            </button>
+                        </div>
                         <ul
                             v-if="files.length"
                             class="flex flex-wrap gap-2 px-3 pt-3"
@@ -1295,8 +1454,12 @@ const softBg = computed(() =>
                             />
                             <button
                                 type="button"
-                                :class="[iconButton, 'rounded-lg']"
+                                :class="[
+                                    iconButton,
+                                    'rounded-lg disabled:pointer-events-none disabled:opacity-40',
+                                ]"
                                 aria-label="Attach file"
+                                :disabled="!!editing"
                                 @click="picker?.click()"
                             >
                                 <Paperclip class="size-5" aria-hidden="true" />
@@ -1372,6 +1535,46 @@ const softBg = computed(() =>
                 >
                     <Close class="size-5" aria-hidden="true" />
                 </DialogClose>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Delete one of your messages -->
+        <Dialog
+            :open="deleting !== null"
+            @update:open="
+                (o: boolean) => !o && !deleteBusy && (deleting = null)
+            "
+        >
+            <DialogContent class="gap-4 sm:max-w-sm">
+                <DialogHeader class="text-left">
+                    <DialogTitle>Delete this message?</DialogTitle>
+                    <DialogDescription>
+                        It is deleted for everyone in the chat. Teams shows
+                        “This message has been deleted”.
+                    </DialogDescription>
+                </DialogHeader>
+                <p
+                    v-if="deleting?.text"
+                    class="line-clamp-3 rounded-xl bg-muted/60 px-3 py-2 text-sm whitespace-pre-line"
+                >
+                    {{ deleting.text }}
+                </p>
+                <DialogFooter class="flex-row justify-end gap-2">
+                    <Button
+                        variant="outline"
+                        :disabled="deleteBusy"
+                        @click="deleting = null"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        :disabled="deleteBusy"
+                        @click="deleteMessage"
+                    >
+                        Delete
+                    </Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     </div>
