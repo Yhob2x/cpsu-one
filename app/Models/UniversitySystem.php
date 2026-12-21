@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Support\SsoSigner;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,12 +13,14 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * A system registered in CPSU ONE. Registration (this row) is separate from
  * authorization (access_type / system_access) and from the target system's own login.
  */
-#[Fillable([
-    'system_category_id', 'code', 'name', 'description',
-    'url', 'icon', 'access_type', 'status', 'integration_method', 'is_visible',
-])]
 class UniversitySystem extends Model
 {
+    /** @var list<string> */
+    protected $fillable = [
+        'system_category_id', 'code', 'name', 'description',
+        'url', 'icon', 'access_type', 'status', 'integration_method', 'is_visible',
+    ];
+
     public const ACCESS_TYPES = ['all_employees' => 'All employees', 'assigned' => 'Assigned employees only'];
 
     public const STATUSES = ['active' => 'Active', 'maintenance' => 'Under maintenance', 'retired' => 'Retired'];

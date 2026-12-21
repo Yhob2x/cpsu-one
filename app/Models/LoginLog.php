@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['user_id', 'email', 'event', 'ip_address', 'user_agent'])]
 class LoginLog extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['user_id', 'email', 'event', 'ip_address', 'user_agent'];
+
     public const UPDATED_AT = null;
 }

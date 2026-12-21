@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -12,9 +11,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon $starts_on
  * @property Carbon|null $ends_on null = a one-day event
  */
-#[Fillable(['title', 'category', 'starts_on', 'ends_on'])]
 class CalendarEvent extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['title', 'category', 'starts_on', 'ends_on'];
+
     public const CATEGORIES = [
         'holiday' => 'Regular holiday',
         'special' => 'Special non-working day',

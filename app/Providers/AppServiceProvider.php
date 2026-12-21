@@ -113,4 +113,12 @@ class AppServiceProvider extends ServiceProvider
             : null,
         );
     }
+
+    /** The browser `passwordrules` hint matching Password::defaults() above (Laravel 12 has no toPasswordRulesString()). */
+    public static function passwordRulesHint(): string
+    {
+        return app()->isProduction()
+            ? 'minlength: 12; required: lower; required: upper; required: digit; required: special;'
+            : 'minlength: 8;';
+    }
 }

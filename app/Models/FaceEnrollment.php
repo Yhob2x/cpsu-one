@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -17,9 +16,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $samples
  * @property Carbon|null $withdrawn_at
  */
-#[Fillable(['person_id', 'consented_at', 'consent_method', 'registered_at', 'samples', 'withdrawn_at'])]
 class FaceEnrollment extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['person_id', 'consented_at', 'consent_method', 'registered_at', 'samples', 'withdrawn_at'];
+
     /** How consent is recorded: the checkbox on the Scan page, notice version 1. */
     public const CONSENT_METHOD = 'scan_page_checkbox_v1';
 

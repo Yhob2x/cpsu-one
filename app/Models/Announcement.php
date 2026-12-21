@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,9 +13,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $published_at
  * @property Carbon|null $expires_at
  */
-#[Fillable(['title', 'body', 'category', 'published_at', 'expires_at', 'created_by'])]
 class Announcement extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['title', 'body', 'category', 'published_at', 'expires_at', 'created_by'];
+
     public const CATEGORIES = ['general' => 'General', 'advisory' => 'Advisory', 'emergency' => 'Emergency', 'event' => 'Event'];
 
     /** @return array<string, string> */

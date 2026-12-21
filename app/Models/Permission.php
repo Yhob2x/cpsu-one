@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['slug', 'name'])]
 class Permission extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['slug', 'name'];
+
     /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany
     {
