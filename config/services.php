@@ -61,4 +61,10 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     ],
 
+    // Face check on the Scan page (App\Services\FaceRecognition). Empty URL = not connected.
+    'face_recognition' => [
+        'url' => env('FACE_RECOGNITION_URL'),
+        'key' => env('FACE_RECOGNITION_KEY'),
+    ],
+
 ];

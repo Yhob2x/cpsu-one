@@ -29,6 +29,7 @@ const nav = computed(() => [
     { title: 'Services', href: '/systems' },
     ...(page.props.teams.enabled ? [{ title: 'Messages', href: '/chat' }] : []),
     { title: 'Updates', href: '/announcements' },
+    { title: 'Scan', href: '/scan' },
     { title: 'Help', href: '/help' },
 ]);
 const isActive = (item: { href: string; exact?: boolean }) =>

@@ -33,14 +33,14 @@ watch(onChatPage, (on) => on && (open.value = false));
 
 <template>
     <template v-if="teams.enabled && !onChatPage">
-        <!-- Panel: a window above the button from md; full screen on phones. -->
+        <!-- Panel: a floating window above the button (phones: full width with margins, above the bottom bar). -->
         <div
             v-if="mounted"
             v-show="open"
             ref="panelEl"
             role="dialog"
             aria-label="Messages"
-            class="fixed inset-0 z-50 flex overflow-hidden bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:inset-auto md:right-6 md:bottom-24 md:h-[min(40rem,calc(100dvh-8rem))] md:w-[25rem] md:rounded-2xl md:border md:border-border md:p-0 md:shadow-2xl"
+            class="fixed inset-x-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-50 flex h-[min(40rem,calc(100dvh-11rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] overflow-hidden rounded-2xl border border-border bg-background shadow-2xl md:inset-x-auto md:right-6 md:bottom-24 md:h-[min(40rem,calc(100dvh-8rem))] md:w-[25rem]"
             @keydown.esc="close"
         >
             <TeamsChat
@@ -55,7 +55,6 @@ watch(onChatPage, (on) => on && (open.value = false));
             ref="button"
             type="button"
             class="fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-black/20 transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 md:right-6 md:bottom-6"
-            :class="{ 'max-md:hidden': open }"
             :aria-expanded="open"
             :aria-label="
                 open

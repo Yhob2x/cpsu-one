@@ -7,8 +7,6 @@ import {
     QrCodeIcon as QrCode,
     UserIcon as User,
 } from 'dafyn/vue';
-import { ref } from 'vue';
-import EmployeeQrDialog from '@/components/EmployeeQrDialog.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
@@ -30,9 +28,6 @@ const items = [
 const isActive = (item: (typeof items)[number]) =>
     item.active ? item.active() : isCurrentOrParentUrl(item.href);
 
-// The employee's QR (employee ID only), in a dialog over the current page.
-const qrOpen = ref(false);
-
 const itemClass =
     'group flex min-h-16 w-full flex-col items-center justify-end gap-1 pb-2.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset';
 </script>
@@ -44,13 +39,19 @@ const itemClass =
     >
         <ul class="grid grid-cols-5">
             <template v-for="(item, i) in items" :key="item.href">
-                <!-- The raised center button sits between Services and Updates. -->
+                <!-- The raised center button (Scan: My QR in a frame, Face opens the camera) sits between Services and Updates. -->
                 <li v-if="i === 2">
-                    <button
-                        type="button"
-                        :class="[itemClass, 'text-muted-foreground']"
-                        aria-haspopup="dialog"
-                        @click="qrOpen = true"
+                    <Link
+                        href="/scan"
+                        :class="[
+                            itemClass,
+                            isCurrentOrParentUrl('/scan')
+                                ? 'font-semibold text-primary'
+                                : 'text-muted-foreground',
+                        ]"
+                        :aria-current="
+                            isCurrentOrParentUrl('/scan') ? 'page' : undefined
+                        "
                     >
                         <span
                             class="-mt-8 flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 shadow-black/10 ring-background transition active:scale-[0.96]"
@@ -61,8 +62,8 @@ const itemClass =
                                 aria-hidden="true"
                             />
                         </span>
-                        QR code
-                    </button>
+                        Scan
+                    </Link>
                 </li>
                 <li>
                     <Link
@@ -86,6 +87,5 @@ const itemClass =
                 </li>
             </template>
         </ul>
-        <EmployeeQrDialog v-model:open="qrOpen" />
     </nav>
 </template>

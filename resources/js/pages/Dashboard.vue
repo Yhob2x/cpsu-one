@@ -232,7 +232,7 @@ const hasMore = computed(() => props.systems.length > services.value.length);
                     />
                 </g>
             </svg>
-            <!-- Employee QR, top right (tablets and up; phones have the QR button in the bottom bar). -->
+            <!-- Employee QR, top right (tablets and up; phones reach My QR through the bottom bar's Scan button). -->
             <button
                 type="button"
                 class="absolute top-4 right-4 z-10 hidden items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur transition-[background-color,scale] duration-150 hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none active:scale-[0.96] md:top-6 md:right-6 md:flex"
