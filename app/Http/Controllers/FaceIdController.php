@@ -8,8 +8,10 @@ use App\Integrations\FaceId\FaceIdException;
 use App\Integrations\FaceId\FaceIdService;
 use App\Models\FaceEnrollment;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 /**
  * The signed-in employee's own face (Scan page → Face): register with consent, verify 1:1, status, delete.
@@ -82,12 +84,13 @@ class FaceIdController extends Controller
         $images = array_values($request->file('images'));
         $poses = array_values((array) $request->input('poses', []));
         try {
-            $data = $this->faceId->register($personId, $images, $poses);
+            $data = $this->registerOrReplace($personId, $images, $poses);
         } catch (FaceIdException $e) {
-            if ($e->errorCode !== 'already_registered') {
+            // The same face is stored under another ID (a test or leftover record): free it, then register again.
+            if ($e->errorCode !== 'duplicate_face' || ! $this->releaseLeftoverFace($user, $personId, $images[0])) {
                 throw $e;
             }
-            $data = $this->faceId->replace($personId, $images, $poses);
+            $data = $this->registerOrReplace($personId, $images, $poses);
         }
 
         $enrollment->update(['registered_at' => now(), 'samples' => (int) ($data['samples'] ?? count($images))]);
@@ -124,6 +127,61 @@ class FaceIdController extends Controller
         $user->faceEnrollment?->update(['registered_at' => null, 'samples' => null, 'withdrawn_at' => now()]);
 
         return response()->json(['registered' => false]);
+    }
+
+    /**
+     * Registers the face, or replaces this employee's earlier face when registering again.
+     *
+     * @param  list<UploadedFile>  $images
+     * @param  list<string>  $poses
+     * @return array<string, mixed>
+     */
+    private function registerOrReplace(string $personId, array $images, array $poses): array
+    {
+        try {
+            return $this->faceId->register($personId, $images, $poses);
+        } catch (FaceIdException $e) {
+            if ($e->errorCode !== 'already_registered') {
+                throw $e;
+            }
+
+            return $this->faceId->replace($personId, $images, $poses);
+        }
+    }
+
+    /**
+     * FaceID refused the face as a duplicate: find which ID holds it. If no other active CPSU ONE employee owns that
+     * ID (a test or leftover record, unusable for sign-in here anyway), delete it so this employee can register.
+     * Another employee's registered face is never touched.
+     */
+    private function releaseLeftoverFace(User $user, string $personId, UploadedFile $image): bool
+    {
+        $match = $this->faceId->identify([$image]);
+        $other = ($match['matched'] ?? false) ? ($match['person_id'] ?? null) : null;
+
+        if (! is_string($other) || $other === '' || $other === $personId) {
+            return false;
+        }
+
+        $owner = FaceEnrollment::query()
+            ->where('person_id', $other)
+            ->whereNull('withdrawn_at')
+            ->where('user_id', '!=', $user->id)
+            ->exists();
+        if ($owner) {
+            return false;
+        }
+
+        try {
+            $this->faceId->delete($other);
+        } catch (FaceIdException $e) {
+            if ($e->errorCode !== 'person_not_found') {
+                throw $e;
+            }
+        }
+        Audit::log('face.leftover_removed', $user, ['removed_person_id' => $other, 'person_id' => $personId]);
+
+        return true;
     }
 
     private function personId(User $user): string

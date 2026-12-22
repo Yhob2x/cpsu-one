@@ -111,6 +111,44 @@ class FaceIdTest extends TestCase
         $this->assertDatabaseCount('face_enrollments', 0);
     }
 
+    public function test_a_leftover_face_under_another_id_is_replaced_by_the_new_registration()
+    {
+        Http::fake([
+            'faceid.test/v2/register' => Http::sequence()
+                ->push(['success' => false, 'message' => 'Failed', 'error' => ['code' => 'duplicate_face', 'message' => 'Duplicate'], 'meta' => ['request_id' => 'd']], 409)
+                ->push(['success' => true, 'message' => 'OK', 'data' => ['person_id' => 'EMP0463', 'samples' => 3], 'meta' => ['request_id' => 'r']], 201),
+            'faceid.test/v2/identify' => self::ok(['matched' => true, 'person_id' => '2026-001', 'score' => 0.9]),
+            'faceid.test/v2/faces/2026-001' => self::ok(['deleted' => true]),
+        ]);
+
+        $this->actingAs($user = $this->user())
+            ->post('/face/enroll', ['consent' => '1', 'images' => self::pictures()], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJson(['registered' => true]);
+
+        $this->assertNotNull($user->faceEnrollment->registered_at);
+        Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/faces/2026-001'));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'face.leftover_removed', 'user_id' => $user->id]);
+    }
+
+    public function test_another_employees_face_is_never_taken_over()
+    {
+        $other = $this->employee();
+        $other->faceEnrollment()->create([
+            'person_id' => 'EMP0999', 'consented_at' => now(), 'consent_method' => FaceEnrollment::CONSENT_METHOD, 'registered_at' => now(),
+        ]);
+        Http::fake([
+            'faceid.test/v2/register' => self::error('duplicate_face', 409),
+            'faceid.test/v2/identify' => self::ok(['matched' => true, 'person_id' => 'EMP0999', 'score' => 0.9]),
+        ]);
+
+        $this->actingAs($user = $this->user())
+            ->post('/face/enroll', ['consent' => '1', 'images' => self::pictures()], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJson(['code' => 'duplicate_face']);
+
+        $this->assertNull($user->faceEnrollment->registered_at);
+        Http::assertNotSent(fn (Request $r) => $r->method() === 'DELETE');
+    }
+
     public function test_registering_again_replaces_the_template()
     {
         Http::fake([

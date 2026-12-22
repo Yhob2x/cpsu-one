@@ -698,12 +698,13 @@ const linkButton =
                     <template v-else-if="saving"
                         >Saving your face… Keep this page open.</template
                     >
+                    <!-- The real reason first (e.g. face already registered to another account), then the generic pause. -->
+                    <template v-else-if="hint">{{ hint }}</template>
                     <template v-else-if="stage === 'enrol' && autoPaused"
                         >Step {{ shots.length + 1 }}: we could not get a clear
                         picture. Fit your face in the oval in good light, then
                         tap Continue.</template
                     >
-                    <template v-else-if="hint">{{ hint }}</template>
                     <template v-else-if="stage === 'enrol'">{{
                         step.hint
                     }}</template>
