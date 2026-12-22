@@ -8,8 +8,12 @@ import TeamsChat from '@/components/TeamsChat.vue';
 // Floating Messages: a button in the lower right of every page and the Teams chat panel it opens.
 const page = usePage();
 const teams = computed(() => page.props.teams);
-// The full /chat page already shows everything.
-const onChatPage = computed(() => page.url.startsWith(appUrl('/chat')));
+// The full /chat page already shows everything; Scan is a full-screen camera/QR view with its own controls.
+const onChatPage = computed(
+    () =>
+        page.url.startsWith(appUrl('/chat')) ||
+        page.url.startsWith(appUrl('/scan')),
+);
 
 const open = ref(false);
 const unread = ref(0);
