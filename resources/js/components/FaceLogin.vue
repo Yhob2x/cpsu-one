@@ -52,9 +52,9 @@ const frame = async (v: HTMLVideoElement): Promise<Blob | null> => {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Stop for good: refused (admin, not registered), page expired, too many tries, FaceID down.
+// Stop for good: refused (admin, not registered), page expired, FaceID down. 429 only slows down (below).
 const fatal = (status: number) =>
-    [403, 404, 419, 429].includes(status) || status >= 500;
+    [403, 404, 419].includes(status) || status >= 500;
 
 const start = async () => {
     stop();
@@ -127,6 +127,17 @@ const start = async () => {
                         data.redirect ?? appUrl('/dashboard'),
                     );
                     return;
+                }
+
+                // Too many tries for now: wait as long as the server asks (Retry-After), then keep looking.
+                if (res.status === 429) {
+                    const seconds = Math.min(
+                        30,
+                        Math.max(1, Number(res.headers.get('Retry-After')) || 5),
+                    );
+                    status.value = `Too many tries. Trying again in ${seconds} s…`;
+                    await wait(seconds * 1000);
+                    continue;
                 }
 
                 if (fatal(res.status)) {

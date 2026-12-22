@@ -107,6 +107,13 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        // Face sign-in sends about one frame a second while the camera looks. Per browser session, so people
+        // sharing one campus IP do not use up each other's tries; the per-IP cap only stops floods.
+        RateLimiter::for('face-login', fn (Request $request) => [
+            Limit::perMinute(90)->by('face-login:session:'.$request->session()->getId()),
+            Limit::perMinute(600)->by('face-login:ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),

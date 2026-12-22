@@ -171,6 +171,16 @@ class FaceLoginTest extends TestCase
         $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('faceLogin', true));
     }
 
+    public function test_a_minute_of_camera_frames_is_not_blocked(): void
+    {
+        $this->identifies(null);
+
+        // About one frame a second for 50 seconds, plus a "Try again": the old 40-a-minute limit stopped this.
+        foreach (range(1, 50) as $_) {
+            $this->attempt()->assertOk();
+        }
+    }
+
     public function test_faceid_errors_do_not_sign_anyone_in(): void
     {
         Http::fake(['faceid.test/v2/identify' => Http::response([
