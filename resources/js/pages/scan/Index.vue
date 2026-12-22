@@ -2,10 +2,16 @@
 import { appUrl } from '@/lib/url';
 import { Head, router } from '@inertiajs/vue3';
 import {
+    CameraIcon as Camera,
     CameraOffIcon as CameraOff,
     CheckCircleIcon as CheckCircle,
+    ChevronLeftIcon as ChevronLeft,
+    ChevronRightIcon as ChevronRight,
+    CloseCircleIcon as CloseCircle,
     FaceScanIcon as FaceScan,
     QrCodeIcon as QrCode,
+    ShieldCheckIcon as ShieldCheck,
+    TrashIcon as Trash,
 } from 'dafyn/vue';
 import {
     computed,
@@ -16,6 +22,7 @@ import {
     watch,
 } from 'vue';
 import { toast } from 'vue-sonner';
+import FaceScanFrame from '@/components/FaceScanFrame.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -67,9 +74,21 @@ const agreed = ref(false);
 const enrolling = ref(false); // consent given, taking pictures
 const shots = ref<Blob[]>([]);
 const POSES = [
-    { pose: 'front', label: 'Look straight', hint: 'Look straight at the camera.' },
-    { pose: 'left', label: 'Turn left', hint: 'Turn your head slightly to your left.' },
-    { pose: 'right', label: 'Turn right', hint: 'Turn your head slightly to your right.' },
+    {
+        pose: 'front',
+        label: 'Look straight',
+        hint: 'Look straight at the camera.',
+    },
+    {
+        pose: 'left',
+        label: 'Turn left',
+        hint: 'Turn your head slightly to your left.',
+    },
+    {
+        pose: 'right',
+        label: 'Turn right',
+        hint: 'Turn your head slightly to your right.',
+    },
 ] as const;
 const busy = ref(false);
 const hint = ref<string | null>(null); // guidance after a failed picture
@@ -313,11 +332,9 @@ const takeEnrolShot = async (): Promise<ShotOutcome> => {
             body.append('poses[]', POSES[i].pose);
         });
         saving.value = true;
-        const done = await call(
-            'POST',
-            appUrl('/face/enroll'),
-            body,
-        ).finally(() => (saving.value = false));
+        const done = await call('POST', appUrl('/face/enroll'), body).finally(
+            () => (saving.value = false),
+        );
         if (done) {
             registered.value = true;
             enrolling.value = false;
@@ -418,6 +435,48 @@ const remove = async () => {
     }
 };
 
+// --- What the oval shows, and the one line of guidance under it. ---
+const frameState = computed(() => {
+    if (result.value) return result.value.matched ? 'success' : 'error';
+    if (justKept.value) return 'captured';
+    if (!cameraReady.value && !photoMode.value) return 'idle';
+    if (saving.value || busy.value) return 'scanning';
+    if (stage.value === 'enrol' && !photoMode.value && !autoPaused.value)
+        return 'scanning';
+    return 'idle';
+});
+
+const progress = computed(() =>
+    stage.value === 'enrol' ? shots.value.length / POSES.length : null,
+);
+
+// Which way to turn, drawn beside the oval (the preview is mirrored, so the user's left is the screen's left).
+const turn = computed(() =>
+    stage.value === 'enrol' &&
+    !justKept.value &&
+    !saving.value &&
+    !autoPaused.value &&
+    cameraReady.value
+        ? step.value.pose
+        : null,
+);
+
+const guidance = computed(() => {
+    if (!cameraReady.value && !photoMode.value) return 'Opening the camera…';
+    if (justKept.value)
+        return shots.value.length < POSES.length
+            ? `Got it ✓ Next: ${step.value.hint}`
+            : 'Got it ✓ Saving your face…';
+    if (saving.value) return 'Saving your face… Keep this page open.';
+    // The real reason first (e.g. face already registered to another account), then the generic pause.
+    if (hint.value) return hint.value;
+    if (stage.value === 'enrol' && autoPaused.value)
+        return `Step ${shots.value.length + 1}: we could not get a clear picture. Fit your face in the oval in good light, then tap Continue.`;
+    if (stage.value === 'enrol') return step.value.hint;
+    if (busy.value) return 'Checking…';
+    return 'Fit your face in the oval, then tap Verify.';
+});
+
 const corners = [
     '-top-1 -left-1 rounded-tl-3xl border-t-4 border-l-4',
     '-top-1 -right-1 rounded-tr-3xl border-t-4 border-r-4',
@@ -446,6 +505,19 @@ const linkButton =
                 playsinline
                 aria-hidden="true"
             />
+            <!-- Without the camera: a soft brand glow instead of flat black -->
+            <Transition
+                enter-active-class="transition-opacity duration-500"
+                enter-from-class="opacity-0"
+                leave-active-class="transition-opacity duration-300"
+                leave-to-class="opacity-0"
+            >
+                <div
+                    v-if="!usesCamera"
+                    class="pointer-events-none absolute inset-0 bg-radial-[at_50%_40%] from-primary/55 via-primary/15 to-black"
+                    aria-hidden="true"
+                />
+            </Transition>
 
             <!-- Title and mode switch -->
             <div
@@ -565,36 +637,86 @@ const linkButton =
             <!-- Face: consent before anything is captured -->
             <div
                 v-else-if="stage === 'consent'"
-                class="absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 rounded-2xl bg-background p-5 text-foreground shadow-xl"
+                class="absolute inset-x-4 top-1/2 z-10 mx-auto max-h-[calc(100%-10rem)] max-w-sm -translate-y-1/2 animate-in overflow-y-auto rounded-3xl bg-background p-5 text-foreground shadow-2xl duration-300 fade-in slide-in-from-bottom-4 max-md:top-[calc(50%+1.5rem)]"
             >
-                <h2 class="flex items-center gap-2 font-semibold">
-                    <FaceScan class="size-5 text-primary" aria-hidden="true" />
-                    Face registration
+                <!-- Animated badge: the same scan sweep the camera uses -->
+                <div class="flex justify-center pt-1 pb-4" aria-hidden="true">
+                    <span
+                        class="relative grid size-20 place-items-center rounded-full bg-brand-soft text-primary"
+                    >
+                        <span
+                            class="badge-ripple absolute inset-0 rounded-full bg-primary/15"
+                        />
+                        <FaceScan class="size-10" />
+                        <span
+                            class="scan-badge-line absolute inset-x-5 top-5 h-0.5 rounded-full bg-primary/70"
+                        />
+                    </span>
+                </div>
+                <h2 class="text-center text-lg font-semibold">
+                    Register your face
                 </h2>
-                <ul
-                    class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted-foreground"
-                >
-                    <li>
-                        CPSU ONE takes 3 pictures of your face automatically
-                        (no button to press) and sends them to
-                        the university's face recognition service, linked to
-                        your employee ID only.
+                <p class="mt-1 text-center text-sm text-muted-foreground">
+                    Sign in and confirm it is you, just by looking at the
+                    camera.
+                </p>
+                <ul class="mt-4 grid gap-3 text-sm">
+                    <li class="flex gap-3">
+                        <span
+                            class="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-primary"
+                            aria-hidden="true"
+                        >
+                            <Camera class="size-4" />
+                        </span>
+                        <span class="text-muted-foreground">
+                            <span class="font-medium text-foreground"
+                                >3 pictures, taken automatically.</span
+                            >
+                            They go to the university's face recognition
+                            service, linked to your employee ID only.
+                        </span>
                     </li>
-                    <li>
-                        It keeps a face template there to check that it is you
-                        later. CPSU ONE does not keep the pictures.
+                    <li class="flex gap-3">
+                        <span
+                            class="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-primary"
+                            aria-hidden="true"
+                        >
+                            <ShieldCheck class="size-4" />
+                        </span>
+                        <span class="text-muted-foreground">
+                            <span class="font-medium text-foreground"
+                                >Only a face template is kept.</span
+                            >
+                            CPSU ONE does not keep the pictures.
+                        </span>
                     </li>
-                    <li>You can remove your face data here at any time.</li>
+                    <li class="flex gap-3">
+                        <span
+                            class="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-primary"
+                            aria-hidden="true"
+                        >
+                            <Trash class="size-4" />
+                        </span>
+                        <span class="text-muted-foreground">
+                            <span class="font-medium text-foreground"
+                                >Remove it any time,</span
+                            >
+                            right here.
+                        </span>
+                    </li>
                 </ul>
-                <label class="mt-4 flex items-start gap-3 text-sm">
+                <label
+                    class="mt-5 flex cursor-pointer items-start gap-3 rounded-xl bg-muted/60 p-3 text-sm transition hover:bg-muted"
+                >
                     <Checkbox v-model="agreed" class="mt-0.5" />
                     I agree to register my face for identity checks in CPSU ONE.
                 </label>
                 <Button
-                    class="mt-4 w-full"
+                    class="mt-4 h-11 w-full transition-all"
                     :disabled="!agreed"
                     @click="startEnrol"
                 >
+                    <FaceScan class="size-5" aria-hidden="true" />
                     Start
                 </Button>
             </div>
@@ -602,16 +724,34 @@ const linkButton =
             <!-- Face: registered just now (camera off) -->
             <div
                 v-else-if="stage === 'done'"
-                class="absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 rounded-2xl bg-background p-6 text-center text-foreground shadow-xl"
+                class="absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 animate-in rounded-3xl bg-background p-6 text-center text-foreground shadow-2xl duration-300 zoom-in-95 fade-in"
                 role="status"
             >
+                <!-- Check drawn inside a circle that fills, then one ripple -->
                 <span
-                    class="mx-auto grid size-14 place-items-center rounded-full bg-brand-soft text-primary"
+                    class="relative mx-auto grid size-18 place-items-center"
                     aria-hidden="true"
                 >
-                    <CheckCircle class="size-8" variant="solid" />
+                    <span
+                        class="done-ripple absolute inset-0 rounded-full bg-primary/25"
+                    />
+                    <span
+                        class="done-pop relative grid size-18 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30"
+                    >
+                        <svg viewBox="0 0 24 24" class="size-9" fill="none">
+                            <path
+                                class="done-check"
+                                d="M6 12.5l4 4 8-9"
+                                pathLength="1"
+                                stroke="currentColor"
+                                stroke-width="2.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </span>
                 </span>
-                <h2 class="mt-3 text-lg font-semibold">Face registered</h2>
+                <h2 class="mt-4 text-lg font-semibold">Face registered</h2>
                 <p class="mt-1 text-sm text-muted-foreground">
                     You can now sign in with your face: tap "Sign in with your
                     face" on the sign-in page. You can see this any time in
@@ -661,58 +801,67 @@ const linkButton =
             <!-- Face: oval guide and guidance -->
             <div
                 v-else
-                class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-5"
+                class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-5 pt-24 pb-[calc(env(safe-area-inset-bottom)+14rem)] md:pt-32 md:pb-44"
             >
+                <div class="relative">
+                    <FaceScanFrame
+                        :state="frameState"
+                        :progress="progress"
+                        class="aspect-[7/9] h-[min(18rem,36svh)] md:h-48"
+                    />
+                    <!-- Which way to turn: a nudging arrow beside the oval -->
+                    <Transition
+                        enter-active-class="transition duration-300 ease-out"
+                        enter-from-class="opacity-0"
+                        leave-active-class="transition duration-150 ease-in"
+                        leave-to-class="opacity-0"
+                    >
+                        <span
+                            v-if="turn === 'left' || turn === 'right'"
+                            :key="turn"
+                            class="absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-gold text-gold-foreground shadow-lg"
+                            :class="
+                                turn === 'left'
+                                    ? 'turn-left -left-16'
+                                    : 'turn-right -right-16'
+                            "
+                            aria-hidden="true"
+                        >
+                            <component
+                                :is="
+                                    turn === 'left' ? ChevronLeft : ChevronRight
+                                "
+                                class="size-6"
+                            />
+                        </span>
+                    </Transition>
+                </div>
                 <div
-                    class="h-72 w-56 rounded-[50%] border-4 shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-colors"
-                    :class="
-                        justKept
-                            ? 'border-green-400'
-                            : stage === 'enrol' && !photoMode && !autoPaused
-                              ? 'border-gold'
-                              : busy
-                                ? 'border-gold motion-safe:animate-pulse'
-                                : 'border-white/80'
-                    "
-                    aria-hidden="true"
-                />
-                <p
-                    class="max-w-xs px-4 text-center text-sm drop-shadow"
-                    :class="
-                        hint
-                            ? 'rounded-xl bg-black/60 py-2 font-medium text-white'
-                            : 'text-white/90'
-                    "
+                    class="grid min-h-14 place-items-start px-4"
                     aria-live="polite"
                 >
-                    <template v-if="!cameraReady && !photoMode"
-                        >Opening the camera…</template
+                    <Transition
+                        mode="out-in"
+                        enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+                        enter-from-class="translate-y-1.5 opacity-0"
+                        leave-active-class="transition duration-100 ease-in motion-reduce:transition-none"
+                        leave-to-class="-translate-y-1 opacity-0"
                     >
-                    <template v-else-if="justKept"
-                        >Got it ✓<br />{{
-                            shots.length < POSES.length
-                                ? `Next: ${step.hint}`
-                                : 'Saving your face…'
-                        }}</template
-                    >
-                    <template v-else-if="saving"
-                        >Saving your face… Keep this page open.</template
-                    >
-                    <!-- The real reason first (e.g. face already registered to another account), then the generic pause. -->
-                    <template v-else-if="hint">{{ hint }}</template>
-                    <template v-else-if="stage === 'enrol' && autoPaused"
-                        >Step {{ shots.length + 1 }}: we could not get a clear
-                        picture. Fit your face in the oval in good light, then
-                        tap Continue.</template
-                    >
-                    <template v-else-if="stage === 'enrol'">{{
-                        step.hint
-                    }}</template>
-                    <template v-else-if="busy">Checking…</template>
-                    <template v-else
-                        >Fit your face in the oval, then tap Verify.</template
-                    >
-                </p>
+                        <p
+                            :key="guidance"
+                            class="max-w-xs rounded-2xl px-4 py-2 text-center text-sm font-medium backdrop-blur-sm"
+                            :class="
+                                hint
+                                    ? 'bg-black/70 text-white'
+                                    : justKept
+                                      ? 'bg-green-600/85 text-white'
+                                      : 'bg-black/35 text-white/95'
+                            "
+                        >
+                            {{ guidance }}
+                        </p>
+                    </Transition>
+                </div>
             </div>
 
             <!-- Face: actions -->
@@ -731,19 +880,20 @@ const linkButton =
                     <li
                         v-for="(p, i) in POSES"
                         :key="p.pose"
-                        class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+                        class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all duration-300"
                         :class="
                             i < shots.length
                                 ? 'bg-green-500/90 text-white'
                                 : i === shots.length
-                                  ? 'bg-white text-black'
+                                  ? 'bg-white text-black shadow-[0_0_0_4px_rgb(255_255_255/0.18)]'
                                   : 'bg-white/15 text-white/70'
                         "
                         :aria-current="i === shots.length ? 'step' : undefined"
                     >
                         <CheckCircle
                             v-if="i < shots.length"
-                            class="size-3.5"
+                            class="step-pop size-3.5"
+                            variant="solid"
                             aria-hidden="true"
                         />
                         <span v-else aria-hidden="true">{{ i + 1 }}</span>
@@ -842,6 +992,33 @@ const linkButton =
         @update:open="(open: boolean) => !open && (result = null)"
     >
         <DialogContent v-if="result" class="gap-4 sm:max-w-sm">
+            <span
+                class="done-pop grid size-14 place-items-center rounded-full"
+                :class="
+                    result.matched
+                        ? 'bg-brand-soft text-primary'
+                        : 'bg-destructive/10 text-destructive'
+                "
+                aria-hidden="true"
+            >
+                <svg
+                    v-if="result.matched"
+                    viewBox="0 0 24 24"
+                    class="size-8"
+                    fill="none"
+                >
+                    <path
+                        class="done-check"
+                        d="M6 12.5l4 4 8-9"
+                        pathLength="1"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+                <CloseCircle v-else class="size-8" />
+            </span>
             <DialogHeader class="text-left">
                 <DialogTitle>
                     {{ result.matched ? 'It’s you' : 'No match' }}
@@ -890,3 +1067,95 @@ const linkButton =
         </DialogContent>
     </Dialog>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    /* Consent badge: a line sweeping over the face icon */
+    .scan-badge-line {
+        animation: scan-badge 2s ease-in-out infinite;
+    }
+    .badge-ripple {
+        animation: badge-ripple 2.4s ease-out infinite;
+    }
+    /* Success: the circle pops, the check draws itself, one ripple */
+    .done-pop {
+        animation: done-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+    .done-check {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: draw 400ms 250ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    }
+    .done-ripple {
+        animation: ripple 1.1s 300ms ease-out backwards;
+        opacity: 0;
+    }
+    .step-pop {
+        animation: done-pop 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* Turn hint: nudges toward the side to turn */
+    .turn-left {
+        animation: nudge-left 1.1s ease-in-out infinite;
+    }
+    .turn-right {
+        animation: nudge-right 1.1s ease-in-out infinite;
+    }
+}
+
+@keyframes scan-badge {
+    0%,
+    100% {
+        translate: 0 0;
+        opacity: 0;
+    }
+    15%,
+    85% {
+        opacity: 1;
+    }
+    50% {
+        translate: 0 2.25rem;
+    }
+}
+@keyframes badge-ripple {
+    from {
+        scale: 1;
+        opacity: 1;
+    }
+    70%,
+    to {
+        scale: 1.3;
+        opacity: 0;
+    }
+}
+@keyframes done-pop {
+    from {
+        scale: 0.4;
+        opacity: 0;
+    }
+}
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes ripple {
+    from {
+        scale: 1;
+        opacity: 0.9;
+    }
+    to {
+        scale: 1.8;
+        opacity: 0;
+    }
+}
+@keyframes nudge-left {
+    50% {
+        translate: -6px -50%;
+    }
+}
+@keyframes nudge-right {
+    50% {
+        translate: 6px -50%;
+    }
+}
+</style>
