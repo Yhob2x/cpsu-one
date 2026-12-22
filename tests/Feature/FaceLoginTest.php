@@ -112,6 +112,29 @@ class FaceLoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_a_registration_whose_answer_was_lost_still_signs_in_and_is_completed(): void
+    {
+        $user = $this->registered();
+        $user->faceEnrollment->update(['registered_at' => null]); // consent saved, FaceID answer timed out
+        $this->identifies('EMP0463');
+        $this->hris(true);
+
+        $this->attempt()->assertOk()->assertJson(['matched' => true]);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->faceEnrollment->fresh()->registered_at);
+    }
+
+    public function test_a_face_without_consent_in_cpsu_one_is_refused(): void
+    {
+        $user = $this->registered();
+        $user->faceEnrollment->update(['consented_at' => null]);
+        $this->identifies('EMP0463');
+
+        $this->attempt()->assertForbidden();
+        $this->assertGuest();
+    }
+
     public function test_an_employee_suspended_in_hris_is_refused_without_retrying(): void
     {
         $this->registered();

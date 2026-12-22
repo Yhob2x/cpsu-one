@@ -232,7 +232,9 @@ const canShoot = computed(
 );
 
 /** Sends to our /face/* routes; failures become a guidance message (retake) or a toast. */
+let lastFailureWasRetake = false;
 const call = async (method: string, url: string, body?: FormData) => {
+    lastFailureWasRetake = false;
     try {
         const res = await fetch(url, {
             method,
@@ -244,8 +246,10 @@ const call = async (method: string, url: string, body?: FormData) => {
         if (res.ok) return data;
         const message =
             data.message ?? 'Face recognition did not answer. Try again.';
-        if (data.retake || res.status === 422) hint.value = message;
-        else toast.error(message);
+        if (data.retake || res.status === 422) {
+            lastFailureWasRetake = true;
+            hint.value = message;
+        } else toast.error(message);
     } catch {
         toast.error('Face recognition did not answer. Check your connection.');
     }
@@ -255,6 +259,7 @@ const call = async (method: string, url: string, body?: FormData) => {
 const startEnrol = () => {
     shots.value = [];
     hint.value = null;
+    autoPaused.value = false;
     enrolling.value = true;
 };
 
@@ -265,29 +270,36 @@ const cancelEnrol = () => {
     hint.value = null;
 };
 
-/** Enrolment: quality-check each picture first; after 3 good ones, register them. */
-const takeEnrolShot = async () => {
-    if (!canShoot.value) return;
-    hint.value = null;
+type ShotOutcome = 'kept' | 'retry' | 'failed' | 'done' | 'skipped';
+
+/**
+ * Enrolment: quality-check one picture; a good one is kept, and after 3 good ones they are registered.
+ * Used by the automatic capture below, and by the button in photo mode (local testing).
+ */
+const takeEnrolShot = async (): Promise<ShotOutcome> => {
+    if (!canShoot.value) return 'skipped';
     try {
         const shot = await capture();
-        if (!shot) return;
+        if (!shot) return 'skipped';
         busy.value = true;
         const check = new FormData();
         check.append('image', shot, 'face.jpg');
         check.append('pose', step.value.pose);
+        // The last hint stays until this answer replaces it, so the guidance does not blink every second.
         const quality = await call(
             'POST',
             appUrl('/face/quality-check'),
             check,
         );
-        if (!quality) return;
+        // A retake message (no face, blurry…) is shown as the hint and capture goes on; anything else stops it.
+        if (!quality) return lastFailureWasRetake ? 'retry' : 'failed';
         if (!quality.ok) {
             hint.value = quality.message;
-            return;
+            return 'retry';
         }
+        hint.value = null;
         shots.value.push(shot);
-        if (shots.value.length < POSES.length) return;
+        if (shots.value.length < POSES.length) return 'kept';
 
         const body = new FormData();
         body.append('consent', '1');
@@ -301,15 +313,68 @@ const takeEnrolShot = async () => {
             enrolling.value = false;
             agreed.value = false;
             toast.success('Your face is registered.');
-        } else {
-            shots.value = []; // start the pictures again
+            return 'done';
         }
+        shots.value = []; // start the pictures again
+        return 'failed';
     } catch {
         toast.error('The picture could not be taken. Try again.');
+        return 'failed';
     } finally {
         busy.value = false;
     }
 };
+
+// --- Automatic capture: about one check a second; a good picture is kept without a tap. ---
+const AUTO_INTERVAL_MS = 1000;
+const AUTO_GIVE_UP_MS = 60_000; // then pause with a Continue button instead of checking forever
+const KEPT_PAUSE_MS = 1300; // time to read "Got it" and the next instruction
+const autoPaused = ref(false);
+const justKept = ref(false);
+let autoRun = 0;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const canAuto = () =>
+    stage.value === 'enrol' && cameraReady.value && !photoMode.value;
+
+const autoEnrol = async () => {
+    const mine = ++autoRun;
+    autoPaused.value = false;
+    const giveUpAt = Date.now() + AUTO_GIVE_UP_MS;
+
+    while (mine === autoRun && canAuto()) {
+        if (Date.now() > giveUpAt) {
+            autoPaused.value = true;
+            return;
+        }
+        const started = Date.now();
+        const outcome = await takeEnrolShot();
+        if (mine !== autoRun) return;
+        if (outcome === 'done') return;
+        if (outcome === 'failed') {
+            autoPaused.value = true;
+            return;
+        }
+        if (outcome === 'kept') {
+            justKept.value = true;
+            await sleep(KEPT_PAUSE_MS);
+            justKept.value = false;
+            continue;
+        }
+        await sleep(Math.max(0, AUTO_INTERVAL_MS - (Date.now() - started)));
+    }
+};
+
+const stopAuto = () => {
+    autoRun++;
+    justKept.value = false;
+};
+
+watch(
+    () => canAuto(),
+    (on) => (on ? autoEnrol() : stopAuto()),
+);
+onBeforeUnmount(stopAuto);
 
 /** One frame, one decision (FaceID: a non-match is a normal answer). */
 const verify = async () => {
@@ -496,7 +561,8 @@ const linkButton =
                     class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted-foreground"
                 >
                     <li>
-                        CPSU ONE takes 3 pictures of your face and sends them to
+                        CPSU ONE takes 3 pictures of your face automatically
+                        (no button to press) and sends them to
                         the university's face recognition service, linked to
                         your employee ID only.
                     </li>
@@ -558,9 +624,13 @@ const linkButton =
                 <div
                     class="h-72 w-56 rounded-[50%] border-4 shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-colors"
                     :class="
-                        busy
-                            ? 'border-gold motion-safe:animate-pulse'
-                            : 'border-white/80'
+                        justKept
+                            ? 'border-green-400'
+                            : stage === 'enrol' && !photoMode && !autoPaused
+                              ? 'border-gold'
+                              : busy
+                                ? 'border-gold motion-safe:animate-pulse'
+                                : 'border-white/80'
                     "
                     aria-hidden="true"
                 />
@@ -576,11 +646,21 @@ const linkButton =
                     <template v-if="!cameraReady && !photoMode"
                         >Opening the camera…</template
                     >
+                    <template v-else-if="justKept"
+                        >Got it ✓<br />{{
+                            shots.length < POSES.length
+                                ? `Next: ${step.hint}`
+                                : 'Saving your face…'
+                        }}</template
+                    >
+                    <template v-else-if="stage === 'enrol' && autoPaused"
+                        >Paused. Tap Continue when you are ready.</template
+                    >
                     <template v-else-if="hint">{{ hint }}</template>
-                    <template v-else-if="busy">Checking…</template>
                     <template v-else-if="stage === 'enrol'">{{
                         step.hint
                     }}</template>
+                    <template v-else-if="busy">Checking…</template>
                     <template v-else
                         >Fit your face in the oval, then tap Verify.</template
                     >
@@ -609,11 +689,26 @@ const linkButton =
                     />
                 </div>
 
+                <!-- Registering: pictures are taken automatically; the button only shows to continue after a pause. -->
+                <p
+                    v-if="stage === 'enrol' && !photoMode && !autoPaused"
+                    class="text-sm text-white/80"
+                >
+                    Hold still. Pictures are taken automatically.
+                </p>
+
                 <button
+                    v-else
                     type="button"
                     class="group flex flex-col items-center gap-2 text-sm font-medium focus-visible:outline-none disabled:opacity-60"
                     :disabled="!canShoot"
-                    @click="stage === 'enrol' ? takeEnrolShot() : verify()"
+                    @click="
+                        stage !== 'enrol'
+                            ? verify()
+                            : photoMode
+                              ? takeEnrolShot()
+                              : autoEnrol()
+                    "
                 >
                     <span
                         class="flex size-18 items-center justify-center rounded-full bg-white ring-4 ring-white/40 transition group-hover:ring-white/60 group-focus-visible:ring-ring group-active:scale-95"
@@ -629,7 +724,9 @@ const linkButton =
                         busy
                             ? 'Checking…'
                             : stage === 'enrol'
-                              ? `${photoMode ? 'Choose photo' : 'Take picture'} ${shots.length + 1} of ${POSES.length}`
+                              ? photoMode
+                                  ? `Choose photo ${shots.length + 1} of ${POSES.length}`
+                                  : 'Continue'
                               : photoMode
                                 ? 'Choose photo to verify'
                                 : 'Verify'

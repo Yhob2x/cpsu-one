@@ -61,7 +61,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // FaceID: the signed-in employee's own face (FaceIdController); FaceID itself is only called from the server.
     Route::controller(FaceIdController::class)->prefix('face')->name('face.')->group(function () {
         Route::get('status', 'status')->middleware('throttle:30,1')->name('status');
-        Route::post('quality-check', 'qualityCheck')->middleware('throttle:60,1')->name('quality');
+        // Registration checks a frame about once a second automatically, so allow some headroom over 60.
+        Route::post('quality-check', 'qualityCheck')->middleware('throttle:120,1')->name('quality');
         Route::post('enroll', 'enroll')->middleware('throttle:10,1')->name('enroll');
         Route::post('verify', 'verify')->middleware('throttle:60,1')->name('verify');
         Route::delete('/', 'destroy')->middleware('throttle:10,1')->name('destroy');

@@ -36,12 +36,19 @@ class FaceLoginController extends Controller
             return response()->json(['matched' => false]);
         }
 
-        // Only a current registration made with consent in CPSU ONE counts, never a FaceID record alone.
-        $user = FaceEnrollment::query()
+        // Only consent given in CPSU ONE (and not withdrawn) counts, never a FaceID record alone.
+        $enrollment = FaceEnrollment::query()
             ->where('person_id', $personId)
-            ->whereNotNull('registered_at')
+            ->whereNotNull('consented_at')
             ->whereNull('withdrawn_at')
-            ->first()?->user;
+            ->first();
+
+        // FaceID kept the face but its answer to registration was lost (timeout): it matched, so record it now.
+        if ($enrollment !== null && $enrollment->registered_at === null) {
+            $enrollment->update(['registered_at' => now()]);
+        }
+
+        $user = $enrollment?->user;
 
         $refusal = match (true) {
             $user === null => 'Your face is not registered in CPSU ONE. Sign in another way, then register it on the Scan page.',
