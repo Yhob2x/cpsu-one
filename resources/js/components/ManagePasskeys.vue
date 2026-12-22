@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { KeyIcon as KeyRound } from 'dafyn/vue';
+import { FaceScanIcon as FaceScan } from 'dafyn/vue';
 import type { Passkey } from '@/types/auth';
 import Heading from '@/components/Heading.vue';
 import PasskeyItem from '@/components/PasskeyItem.vue';
@@ -33,8 +33,8 @@ const handleRegisterSuccess = () => {
     <div v-if="canManagePasskeys" class="space-y-6">
         <Heading
             variant="small"
-            title="Passkeys"
-            description="Manage your passkeys for passwordless sign-in"
+            title="Sign in with your face"
+            description="Use your phone's Face ID or fingerprint (or your computer's screen lock) instead of a password. Set it up on each device you use."
         />
 
         <div class="overflow-hidden rounded-lg border border-border">
@@ -51,11 +51,12 @@ const handleRegisterSuccess = () => {
                 <div
                     class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted"
                 >
-                    <KeyRound class="h-7 w-7 text-muted-foreground" />
+                    <FaceScan class="h-7 w-7 text-muted-foreground" />
                 </div>
-                <p class="font-medium">No passkeys yet</p>
+                <p class="font-medium">Not set up on any device yet</p>
                 <p class="mt-1 text-sm text-muted-foreground">
-                    Add a passkey to sign in without a password
+                    Set it up below, then tap "Sign in with your face" on
+                    the sign-in page
                 </p>
             </div>
         </div>

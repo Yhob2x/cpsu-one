@@ -41,6 +41,12 @@ const googleError = computed(() =>
 const redirecting = ref(false);
 // The browser's back button can restore this page from cache with the spinner still on.
 useEventListener(window, 'pageshow', () => (redirecting.value = false));
+
+// Face sign-in is a passkey: the phone's own Face ID / fingerprint check, which a photo cannot fool.
+const faceLabel = 'Sign in with your face';
+const faceLoadingLabel = 'Waiting for Face ID…';
+const faceHint =
+    'Uses this device’s Face ID or fingerprint. Set it up once in Settings → Security.';
 </script>
 
 <template>
@@ -100,6 +106,14 @@ useEventListener(window, 'pageshow', () => (redirecting.value = false));
             />
         </a>
 
+        <PasskeyVerify
+            icon="face"
+            :label="faceLabel"
+            :loading-label="faceLoadingLabel"
+            :hint="faceHint"
+            separator=""
+        />
+
         <div
             v-if="!passwordLogin"
             class="flex items-center gap-3 rounded-xl bg-brand-soft p-4"
@@ -131,7 +145,15 @@ useEventListener(window, 'pageshow', () => (redirecting.value = false));
     </template>
 
     <template v-if="passwordLogin">
-        <PasskeyVerify />
+        <!-- With Google on, the face button already sits under it. -->
+        <PasskeyVerify
+            v-if="!googleLogin"
+            icon="face"
+            :label="faceLabel"
+            :loading-label="faceLoadingLabel"
+            :hint="faceHint"
+            separator="Or sign in with your email"
+        />
 
         <Form
             v-bind="store.form()"

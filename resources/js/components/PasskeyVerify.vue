@@ -3,7 +3,7 @@ import { appUrl } from '@/lib/url';
 import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/vue3';
 import { usePasskeyVerify } from '@laravel/passkeys/vue';
-import { KeyIcon as KeyRound } from 'dafyn/vue';
+import { FaceScanIcon as FaceScan, KeyIcon as KeyRound } from 'dafyn/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -16,7 +16,11 @@ type Props = {
     };
     label?: string;
     loadingLabel?: string;
+    // Empty string: no separator line under the button.
     separator?: string;
+    // 'face': the phone's Face ID / fingerprint sign-in, shown with a face icon on the login page.
+    icon?: 'key' | 'face';
+    hint?: string;
 };
 
 const props = defineProps<Props>();
@@ -42,11 +46,16 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <Button
                 type="button"
                 variant="outline"
-                class="h-11 w-full"
+                :class="
+                    props.icon === 'face'
+                        ? 'h-12 w-full rounded-xl font-semibold'
+                        : 'h-11 w-full'
+                "
                 @click="verify"
                 :disabled="isLoading"
             >
                 <Spinner v-if="isLoading" />
+                <FaceScan v-else-if="props.icon === 'face'" class="size-5" />
                 <KeyRound v-else class="h-4 w-4" />
                 {{
                     isLoading
@@ -55,13 +64,20 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                 }}
             </Button>
 
+            <p
+                v-if="props.hint && !error"
+                class="text-center text-xs text-muted-foreground"
+            >
+                {{ props.hint }}
+            </p>
+
             <div v-if="error" class="text-center">
                 <InputError :message="error" />
             </div>
         </div>
 
         <!-- Only top margin: both auth pages put this inside the card's gap-6 stack. -->
-        <div class="relative mt-6">
+        <div v-if="props.separator !== ''" class="relative mt-6">
             <div class="absolute inset-0 flex items-center">
                 <Separator class="w-full" />
             </div>
