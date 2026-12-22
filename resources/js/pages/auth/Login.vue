@@ -10,7 +10,6 @@ import FaceLogin from '@/components/FaceLogin.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -42,7 +41,8 @@ const googleError = computed(() =>
 // Full-page navigation to Google: show progress and block a second click while the browser leaves.
 const redirecting = ref(false);
 // The browser's back button can restore this page from cache with the spinner still on.
-useEventListener(window, 'pageshow', () => (redirecting.value = false));</script>
+useEventListener(window, 'pageshow', () => (redirecting.value = false));
+</script>
 
 <template>
     <Head title="Sign in" />
@@ -190,11 +190,6 @@ useEventListener(window, 'pageshow', () => (redirecting.value = false));</script
                 />
                 <InputError for="password" :message="errors.password" />
             </div>
-
-            <Label for="remember" class="flex w-fit items-center gap-2.5">
-                <Checkbox id="remember" name="remember" />
-                Remember me
-            </Label>
 
             <Button
                 type="submit"

@@ -83,7 +83,8 @@ class GoogleLoginController extends Controller
         $user->update(['hris_employee_id' => $hrisId, 'name' => $check['data']['fullname'] ?: $user->name, 'email' => User::where('email', $email)->whereKeyNot($user->id)->exists() ? $user->email : $email]);
         $this->refreshUnits($user, $check['data']);
 
-        Auth::login($user, remember: true);
+        // No "remember me" cookie: the session ends when the browser closes (session.expire_on_close).
+        Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
