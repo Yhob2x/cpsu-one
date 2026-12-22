@@ -88,14 +88,15 @@ class FaceLoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_administrators_cannot_sign_in_with_a_face(): void
+    public function test_administrators_can_sign_in_with_a_face(): void
     {
-        $this->registered(['employee', 'system-admin']);
+        $admin = $this->registered(['employee', 'super-admin']);
         $this->identifies('EMP0463');
+        $this->hris(true);
 
-        $this->attempt()->assertForbidden()->assertJson(['matched' => false, 'refused' => true]);
+        $this->attempt()->assertOk()->assertJson(['matched' => true]);
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_a_withdrawn_or_unregistered_face_is_refused(): void

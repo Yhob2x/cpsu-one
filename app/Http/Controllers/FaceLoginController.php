@@ -12,8 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Sign-in by face alone: the login page sends one camera frame at a time, FaceID finds who it is (1:N identify),
- * and a match signs that employee in. FaceID has no liveness check, so a photo of an employee could pass:
- * accounts with any administrator permission are refused, and the whole feature is off unless CPSU_FACE_LOGIN=true.
+ * and a match signs that employee in. FaceID has no liveness check, so a photo of an employee could pass.
+ * It is off unless CPSU_FACE_LOGIN=true, and then open to every user with a registered face, administrators included.
  */
 class FaceLoginController extends Controller
 {
@@ -53,7 +53,6 @@ class FaceLoginController extends Controller
         $refusal = match (true) {
             $user === null => 'Your face is not registered in CPSU ONE. Sign in another way, then register it on the Scan page.',
             ! $user->isActive() => 'This account is not active. Contact the CPSU ONE administrators.',
-            $user->isSuperAdmin() || $user->permissionSlugs() !== [] => 'Administrator accounts cannot sign in with a face. Use Google or your password.',
             default => null,
         };
 
