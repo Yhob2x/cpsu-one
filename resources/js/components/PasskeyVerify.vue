@@ -4,6 +4,10 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/vue3';
 import { usePasskeyVerify } from '@laravel/passkeys/vue';
 import { FaceScanIcon as FaceScan, KeyIcon as KeyRound } from 'dafyn/vue';
+import {
+    index as loginOptions,
+    store as login,
+} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyLoginController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -25,15 +29,15 @@ type Props = {
 
 const props = defineProps<Props>();
 
+// Default to Wayfinder's login routes, not the package's: those are root-relative ('/passkeys/login'),
+// so under a subfolder (is.cpsu.edu.ph/cpsu-one) they hit the domain root and 404.
+const routes = props.routes ?? { options: loginOptions(), submit: login() };
+
 const { verify, isLoading, error, isSupported } = usePasskeyVerify({
-    ...(props.routes
-        ? {
-              routes: {
-                  options: props.routes.options.url,
-                  submit: props.routes.submit.url,
-              },
-          }
-        : {}),
+    routes: {
+        options: routes.options.url,
+        submit: routes.submit.url,
+    },
     onSuccess: (response) => {
         router.visit(response.redirect ?? appUrl('/dashboard'));
     },

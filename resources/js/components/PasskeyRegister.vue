@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { usePasskeyRegister } from '@laravel/passkeys/vue';
 import { ref } from 'vue';
+import {
+    index as registerOptions,
+    store as storePasskey,
+} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,7 +39,9 @@ const getDefaultPasskeyName = () => {
 const name = ref(getDefaultPasskeyName());
 const showForm = ref(false);
 
+// Wayfinder's routes carry the subfolder (is.cpsu.edu.ph/cpsu-one); the package's defaults are root-relative.
 const { register, isLoading, error, isSupported } = usePasskeyRegister({
+    routes: { options: registerOptions.url(), submit: storePasskey.url() },
     onSuccess: () => {
         name.value = '';
         showForm.value = false;
