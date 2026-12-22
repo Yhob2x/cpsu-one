@@ -40,6 +40,29 @@ class ProfileUpdateTest extends TestCase
                 ]));
     }
 
+    public function test_profile_shows_whether_the_face_is_registered()
+    {
+        config(['services.faceid' => ['base_url' => 'https://faceid.test/v2', 'key' => 'fid_test_key', 'timeout' => 15]]);
+        $user = $this->employee();
+        $enrollment = $user->faceEnrollment()->create([
+            'person_id' => 'EMP0123', 'consented_at' => now(), 'consent_method' => 'scan_page_checkbox_v1',
+            'registered_at' => now(), 'samples' => 3,
+        ]);
+
+        $this->actingAs($user)->get(route('profile.edit'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('face.enabled', true)
+                ->where('face.registered', true)
+                ->whereNot('face.registered_at', null));
+
+        $enrollment->update(['withdrawn_at' => now()]); // removed on the Scan page
+
+        $this->actingAs($user->fresh())->get(route('profile.edit'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('face.registered', false)
+                ->where('face.registered_at', null));
+    }
+
     public function test_profile_falls_back_to_the_saved_hris_copy_when_hris_is_down()
     {
         $user = $this->employee(['employee'], ['campus' => 'CPSU Main', 'office' => 'REGISTRAR']);

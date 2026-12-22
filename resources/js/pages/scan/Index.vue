@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { appUrl } from '@/lib/url';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import {
     CameraOffIcon as CameraOff,
+    CheckCircleIcon as CheckCircle,
     FaceScanIcon as FaceScan,
     QrCodeIcon as QrCode,
 } from 'dafyn/vue';
@@ -66,18 +67,22 @@ const agreed = ref(false);
 const enrolling = ref(false); // consent given, taking pictures
 const shots = ref<Blob[]>([]);
 const POSES = [
-    { pose: 'front', hint: 'Look straight at the camera.' },
-    { pose: 'left', hint: 'Turn your head slightly to your left.' },
-    { pose: 'right', hint: 'Turn your head slightly to your right.' },
+    { pose: 'front', label: 'Look straight', hint: 'Look straight at the camera.' },
+    { pose: 'left', label: 'Turn left', hint: 'Turn your head slightly to your left.' },
+    { pose: 'right', label: 'Turn right', hint: 'Turn your head slightly to your right.' },
 ] as const;
 const busy = ref(false);
 const hint = ref<string | null>(null); // guidance after a failed picture
 const result = ref<VerifyResult | null>(null);
 const confirmRemove = ref(false);
 
+const saving = ref(false); // the 3 pictures are being sent for registration
+const justRegistered = ref(false); // success screen (camera off) right after registering
+
 const stage = computed(() => {
     if (!props.face.enabled) return 'off';
     if (!props.face.hasEmployeeId) return 'no-id';
+    if (justRegistered.value) return 'done';
     if (enrolling.value) return 'enrol';
     return registered.value ? 'verify' : 'consent';
 });
@@ -307,11 +312,17 @@ const takeEnrolShot = async (): Promise<ShotOutcome> => {
             body.append('images[]', s, `face${i + 1}.jpg`);
             body.append('poses[]', POSES[i].pose);
         });
-        const done = await call('POST', appUrl('/face/enroll'), body);
+        saving.value = true;
+        const done = await call(
+            'POST',
+            appUrl('/face/enroll'),
+            body,
+        ).finally(() => (saving.value = false));
         if (done) {
             registered.value = true;
             enrolling.value = false;
             agreed.value = false;
+            justRegistered.value = true; // success screen; the camera turns off
             toast.success('Your face is registered.');
             return 'done';
         }
@@ -327,7 +338,7 @@ const takeEnrolShot = async (): Promise<ShotOutcome> => {
 
 // --- Automatic capture: about one check a second; a good picture is kept without a tap. ---
 const AUTO_INTERVAL_MS = 1000;
-const AUTO_GIVE_UP_MS = 60_000; // then pause with a Continue button instead of checking forever
+const STEP_GIVE_UP_MS = 20_000; // per step: then pause with a Continue button instead of checking forever
 const KEPT_PAUSE_MS = 1300; // time to read "Got it" and the next instruction
 const autoPaused = ref(false);
 const justKept = ref(false);
@@ -340,7 +351,7 @@ const canAuto = () =>
 const autoEnrol = async () => {
     const mine = ++autoRun;
     autoPaused.value = false;
-    const giveUpAt = Date.now() + AUTO_GIVE_UP_MS;
+    let giveUpAt = Date.now() + STEP_GIVE_UP_MS;
 
     while (mine === autoRun && canAuto()) {
         if (Date.now() > giveUpAt) {
@@ -359,6 +370,7 @@ const autoEnrol = async () => {
             justKept.value = true;
             await sleep(KEPT_PAUSE_MS);
             justKept.value = false;
+            giveUpAt = Date.now() + STEP_GIVE_UP_MS; // each step gets its own time
             continue;
         }
         await sleep(Math.max(0, AUTO_INTERVAL_MS - (Date.now() - started)));
@@ -443,9 +455,11 @@ const linkButton =
                     {{
                         mode === 'qr'
                             ? 'My QR code'
-                            : stage === 'verify'
-                              ? 'Face check'
-                              : 'Register your face'
+                            : stage === 'done'
+                              ? 'All set'
+                              : stage === 'verify'
+                                ? 'Face check'
+                                : 'Register your face'
                     }}
                 </h1>
                 <div
@@ -585,6 +599,34 @@ const linkButton =
                 </Button>
             </div>
 
+            <!-- Face: registered just now (camera off) -->
+            <div
+                v-else-if="stage === 'done'"
+                class="absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 rounded-2xl bg-background p-6 text-center text-foreground shadow-xl"
+                role="status"
+            >
+                <span
+                    class="mx-auto grid size-14 place-items-center rounded-full bg-brand-soft text-primary"
+                    aria-hidden="true"
+                >
+                    <CheckCircle class="size-8" variant="solid" />
+                </span>
+                <h2 class="mt-3 text-lg font-semibold">Face registered</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    You can now sign in with your face: tap "Sign in with your
+                    face" on the sign-in page. You can see this any time in
+                    Account.
+                </p>
+                <div class="mt-5 grid gap-2">
+                    <Button @click="router.visit(appUrl('/dashboard'))">
+                        Done
+                    </Button>
+                    <Button variant="ghost" @click="justRegistered = false">
+                        Check my face
+                    </Button>
+                </div>
+            </div>
+
             <!-- Face: camera problem -->
             <div
                 v-else-if="cameraError && !photoMode"
@@ -653,8 +695,13 @@ const linkButton =
                                 : 'Saving your face…'
                         }}</template
                     >
+                    <template v-else-if="saving"
+                        >Saving your face… Keep this page open.</template
+                    >
                     <template v-else-if="stage === 'enrol' && autoPaused"
-                        >Paused. Tap Continue when you are ready.</template
+                        >Step {{ shots.length + 1 }}: we could not get a clear
+                        picture. Fit your face in the oval in good light, then
+                        tap Continue.</template
                     >
                     <template v-else-if="hint">{{ hint }}</template>
                     <template v-else-if="stage === 'enrol'">{{
@@ -674,20 +721,34 @@ const linkButton =
                 "
                 class="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 bg-linear-to-t from-black/70 to-transparent px-6 pt-12 pb-[calc(env(safe-area-inset-bottom)+6rem)] md:pb-6"
             >
-                <!-- Progress: one dot per picture -->
-                <div
+                <!-- Steps: done ones ticked, the current one highlighted -->
+                <ol
                     v-if="stage === 'enrol'"
-                    class="flex gap-2"
-                    role="img"
-                    :aria-label="`Picture ${shots.length + 1} of ${POSES.length}`"
+                    class="flex flex-wrap justify-center gap-2"
+                    :aria-label="`Step ${Math.min(shots.length + 1, POSES.length)} of ${POSES.length}`"
                 >
-                    <span
+                    <li
                         v-for="(p, i) in POSES"
                         :key="p.pose"
-                        class="h-1.5 w-8 rounded-full"
-                        :class="i < shots.length ? 'bg-gold' : 'bg-white/30'"
-                    />
-                </div>
+                        class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+                        :class="
+                            i < shots.length
+                                ? 'bg-green-500/90 text-white'
+                                : i === shots.length
+                                  ? 'bg-white text-black'
+                                  : 'bg-white/15 text-white/70'
+                        "
+                        :aria-current="i === shots.length ? 'step' : undefined"
+                    >
+                        <CheckCircle
+                            v-if="i < shots.length"
+                            class="size-3.5"
+                            aria-hidden="true"
+                        />
+                        <span v-else aria-hidden="true">{{ i + 1 }}</span>
+                        {{ p.label }}
+                    </li>
+                </ol>
 
                 <!-- Registering: pictures are taken automatically; the button only shows to continue after a pause. -->
                 <p

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
+    CheckCircleIcon,
     CloudOffIcon,
+    FaceScanIcon,
     IdCardIcon,
     InfoIcon,
     MailIcon,
@@ -13,6 +15,7 @@ import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getInitials } from '@/composables/useInitials';
+import { appUrl } from '@/lib/url';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -35,7 +38,23 @@ const props = defineProps<{
     } | null;
     source: 'live' | 'saved' | 'unlinked';
     status?: string;
+    // Face registered on the Scan page (and not removed), for the "Face sign-in" card.
+    face?: {
+        enabled: boolean;
+        registered: boolean;
+        registered_at: string | null;
+    };
 }>();
+
+const faceRegisteredOn = computed(() =>
+    props.face?.registered_at
+        ? new Date(props.face.registered_at).toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+          })
+        : null,
+);
 
 const page = usePage();
 const verified = computed(() =>
@@ -154,6 +173,49 @@ const fields = computed(() =>
                     </div>
                 </div>
             </dl>
+
+            <!-- Face sign-in: is this employee's face registered? -->
+            <section
+                v-if="face?.enabled"
+                class="flex items-center gap-3 rounded-2xl border p-4"
+                aria-label="Face sign-in"
+            >
+                <span
+                    class="grid size-10 shrink-0 place-items-center rounded-full"
+                    :class="
+                        face.registered
+                            ? 'bg-brand-soft text-primary'
+                            : 'bg-muted text-muted-foreground'
+                    "
+                    aria-hidden="true"
+                >
+                    <FaceScanIcon class="size-5" />
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold">Face sign-in</p>
+                    <p class="text-sm text-muted-foreground">
+                        {{
+                            face.registered
+                                ? `Your face is registered${faceRegisteredOn ? ` since ${faceRegisteredOn}` : ''}. You can sign in with your face.`
+                                : 'Your face is not registered yet.'
+                        }}
+                    </p>
+                </div>
+                <span
+                    v-if="face.registered"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-primary"
+                >
+                    <CheckCircleIcon class="size-4" aria-hidden="true" />
+                    Registered
+                </span>
+                <Link
+                    v-else
+                    :href="appUrl('/scan')"
+                    class="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                    Register
+                </Link>
+            </section>
         </template>
 
         <div v-if="!verified" class="text-sm text-muted-foreground">

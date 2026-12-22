@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Integrations\FaceId\FaceIdService;
 use App\Integrations\Hris\HrisClient;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -47,7 +48,25 @@ class ProfileController extends Controller
             'hris' => $record === null ? null : array_merge(array_fill_keys(self::FIELDS, null), $record),
             'source' => $source,
             'status' => $request->session()->get('status'),
+            'face' => self::faceStatus($request->user()),
         ]);
+    }
+
+    /**
+     * The "Face sign-in" card: registered on the Scan page and not withdrawn.
+     *
+     * @return array{enabled: bool, registered: bool, registered_at: string|null}
+     */
+    private static function faceStatus(User $user): array
+    {
+        $enrollment = $user->faceEnrollment;
+        $registered = $enrollment !== null && $enrollment->registered_at !== null && $enrollment->withdrawn_at === null;
+
+        return [
+            'enabled' => app(FaceIdService::class)->configured(),
+            'registered' => $registered,
+            'registered_at' => $registered ? $enrollment->registered_at->toIso8601String() : null,
+        ];
     }
 
     /** The employee's own HRIS photo (saved by sign-in and hris:sync); only ever their own. */
