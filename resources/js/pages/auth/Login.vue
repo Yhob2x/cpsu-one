@@ -6,7 +6,7 @@ import { useEventListener } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
-import PasskeyVerify from '@/components/PasskeyVerify.vue';
+import FaceLogin from '@/components/FaceLogin.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,8 @@ const props = defineProps<{
     status?: string;
     canResetPassword: boolean;
     googleLogin: boolean;
+    // Sign-in by face alone (FaceID), when CPSU_FACE_LOGIN=true and FaceID is configured.
+    faceLogin: boolean;
     // Break-glass for administrators (/login?password=1), or Google is not configured.
     passwordLogin: boolean;
 }>();
@@ -40,14 +42,7 @@ const googleError = computed(() =>
 // Full-page navigation to Google: show progress and block a second click while the browser leaves.
 const redirecting = ref(false);
 // The browser's back button can restore this page from cache with the spinner still on.
-useEventListener(window, 'pageshow', () => (redirecting.value = false));
-
-// Face sign-in is a passkey: the phone's own Face ID / fingerprint check, which a photo cannot fool.
-const faceLabel = 'Sign in with your face';
-const faceLoadingLabel = 'Waiting for Face ID…';
-const faceHint =
-    'Uses this device’s Face ID or fingerprint. Set it up once in Settings → Security.';
-</script>
+useEventListener(window, 'pageshow', () => (redirecting.value = false));</script>
 
 <template>
     <Head title="Sign in" />
@@ -106,13 +101,7 @@ const faceHint =
             />
         </a>
 
-        <PasskeyVerify
-            icon="face"
-            :label="faceLabel"
-            :loading-label="faceLoadingLabel"
-            :hint="faceHint"
-            separator=""
-        />
+        <FaceLogin v-if="faceLogin" />
 
         <div
             v-if="!passwordLogin"
@@ -146,14 +135,17 @@ const faceHint =
 
     <template v-if="passwordLogin">
         <!-- With Google on, the face button already sits under it. -->
-        <PasskeyVerify
-            v-if="!googleLogin"
-            icon="face"
-            :label="faceLabel"
-            :loading-label="faceLoadingLabel"
-            :hint="faceHint"
-            separator="Or sign in with your email"
-        />
+        <template v-if="faceLogin && !googleLogin">
+            <FaceLogin />
+
+            <div
+                class="flex items-center gap-2 text-xs text-muted-foreground uppercase"
+            >
+                <span class="h-px flex-1 bg-border" aria-hidden="true" />
+                Or sign in with your email
+                <span class="h-px flex-1 bg-border" aria-hidden="true" />
+            </div>
+        </template>
 
         <Form
             v-bind="store.form()"

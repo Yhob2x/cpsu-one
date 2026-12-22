@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Controllers\FaceLoginController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -66,6 +67,7 @@ class FortifyServiceProvider extends ServiceProvider
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
             'googleLogin' => GoogleLoginController::enabled(),
+            'faceLogin' => FaceLoginController::enabled(),
             // Employees sign in with Google only. The password/passkey form is break-glass for administrators
             // (/login?password=1, e.g. when Google or HRIS is down), and the only form where Google is not configured.
             'passwordLogin' => ! GoogleLoginController::enabled() || $request->boolean('password'),

@@ -5,6 +5,7 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeQrController;
 use App\Http\Controllers\FaceIdController;
+use App\Http\Controllers\FaceLoginController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -37,6 +38,9 @@ Route::middleware('guest')->controller(GoogleLoginController::class)->group(func
     Route::get('auth/google/redirect', 'redirect')->name('google.redirect');
     Route::get('auth/google/callback', 'callback')->name('google.callback');
 });
+
+// Sign-in by face (login page camera). One frame per request, about one a second, so 40 a minute per IP.
+Route::post('auth/face', FaceLoginController::class)->middleware(['guest', 'throttle:40,1'])->name('face.login');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

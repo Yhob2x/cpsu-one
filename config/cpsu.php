@@ -13,6 +13,9 @@ return [
     'auth' => [
         // Local login for pre-provisioned employees. Keep enabled until institutional SSO is confirmed.
         'local_login_enabled' => (bool) env('CPSU_LOCAL_LOGIN', true),
+        // Sign-in by face alone (FaceID 1:N identify). FaceID has no liveness check, so a photo of an
+        // employee may pass: administrators can never use it, and it is off unless CPSU_FACE_LOGIN=true.
+        'face_login_enabled' => (bool) env('CPSU_FACE_LOGIN', false),
     ],
 
     // Legacy: read only once, by the migration that moves these secrets into the database (Admin → System
